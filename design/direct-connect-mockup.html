@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Chat · 直连设计稿</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased;}
+  html,body{width:1800px;height:1200px;overflow:hidden;}
+  body{
+    font-family:"Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;
+    background:#060b16;color:#eef4ff;
+  }
+  .board{
+    position:relative;width:1800px;height:1200px;overflow:hidden;
+    padding:52px 74px 0;
+    background:
+      radial-gradient(900px 520px at 15% 3%,rgba(42,105,255,.20),transparent 65%),
+      radial-gradient(820px 560px at 88% 95%,rgba(76,72,255,.16),transparent 65%),
+      radial-gradient(680px 420px at 52% 48%,rgba(23,90,200,.09),transparent 70%),
+      linear-gradient(160deg,#060b16 0%,#081120 46%,#060b15 100%);
+  }
+  .board::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(120,160,255,.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(120,160,255,.035) 1px,transparent 1px);
+    background-size:56px 56px;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.15) 75%,transparent);
+  }
+  .board::after{
+    content:"";position:absolute;left:-180px;top:460px;width:620px;height:620px;
+    border-radius:50%;background:radial-gradient(circle,rgba(51,120,255,.12),transparent 68%);
+    filter:blur(10px);pointer-events:none;
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;height:78px;}
+  .brand{display:flex;align-items:center;gap:16px;}
+  .brand-logo{
+    width:54px;height:54px;border-radius:17px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#4d97ff,#2563eb 72%);
+    box-shadow:0 10px 28px rgba(37,99,235,.38),inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .brand-logo svg{width:30px;height:30px;}
+  .brand-name{font-size:28px;font-weight:800;letter-spacing:.2px;line-height:1.15;}
+  .brand-sub{font-size:13px;color:#8ea4c6;letter-spacing:1.6px;margin-top:3px;text-transform:uppercase;}
+  .top-meta{display:flex;align-items:center;gap:10px;}
+  .meta-pill{
+    display:flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;
+    background:rgba(17,31,56,.72);border:1px solid rgba(118,156,230,.18);
+    color:#a8bbdb;font-size:12px;letter-spacing:.3px;
+  }
+  .meta-pill svg{width:14px;height:14px;color:#5ea0ff;}
+  .meta-pill.green svg{color:#3ddc97;}
+  .meta-dot{width:6px;height:6px;border-radius:50%;background:#3ddc97;box-shadow:0 0 0 4px rgba(61,220,151,.12);}
+
+  /* ---------- stage ---------- */
+  .stage{position:relative;z-index:4;display:flex;justify-content:center;gap:58px;margin-top:26px;}
+  .phone-wrap{width:430px;display:flex;flex-direction:column;align-items:center;}
+  .phone{
+    width:430px;height:902px;padding:11px;border-radius:58px;position:relative;
+    background:linear-gradient(150deg,#1a2233 0%,#070a11 32%,#05070c 72%,#151c2b 100%);
+    box-shadow:
+      0 44px 90px rgba(0,0,0,.62),
+      0 0 0 1px rgba(150,180,255,.10),
+      0 0 70px rgba(37,99,235,.10),
+      inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  .phone::before{ /* side buttons */
+    content:"";position:absolute;right:-3px;top:190px;width:3px;height:78px;border-radius:0 3px 3px 0;background:#1a2130;
+  }
+  .phone::after{
+    content:"";position:absolute;right:-3px;top:290px;width:3px;height:44px;border-radius:0 3px 3px 0;background:#161c29;
+  }
+  .screen{
+    width:408px;height:880px;border-radius:47px;overflow:hidden;position:relative;
+    background:#081120;display:flex;flex-direction:column;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+  }
+  .statusbar{
+    height:48px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;
+    padding:0 24px 8px;color:#f4f8ff;font-size:13px;font-weight:600;position:relative;z-index:15;
+  }
+  .statusbar .time{letter-spacing:.2px;}
+  .status-icons{display:flex;align-items:center;gap:6px;}
+  .status-icons svg{height:12px;width:auto;display:block;}
+  .island{
+    position:absolute;top:11px;left:50%;transform:translateX(-50%);
+    width:102px;height:26px;border-radius:16px;background:#020305;z-index:20;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  .home-bar{
+    position:absolute;bottom:7px;left:50%;transform:translateX(-50%);
+    width:128px;height:4px;border-radius:4px;background:rgba(255,255,255,.72);z-index:30;
+  }
+
+  /* ---------- shared app header ---------- */
+  .app-header{
+    flex:none;display:flex;align-items:center;gap:11px;padding:3px 16px 12px;position:relative;z-index:6;
+  }
+  .icon-btn{
+    width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:none;
+    color:#a9bad7;background:transparent;
+  }
+  .icon-btn svg{width:20px;height:20px;}
+  .avatar{
+    width:42px;height:42px;border-radius:15px;flex:none;position:relative;
+    display:grid;place-items:center;font-size:17px;font-weight:800;color:white;
+    background:linear-gradient(145deg,#5a9cff,#3b5bfd 78%);
+    box-shadow:0 8px 20px rgba(37,99,235,.32),inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .avatar .online{
+    position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;
+    background:#34d399;border:2px solid #081120;
+  }
+  .who{flex:1;min-width:0;}
+  .who .name{font-size:17px;font-weight:700;line-height:1.2;color:#f4f8ff;display:flex;align-items:center;gap:7px;}
+  .who .sub{font-size:11px;color:#7f94b5;margin-top:4px;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+  .who .sub svg{width:11px;height:11px;flex:none;}
+  .header-actions{display:flex;align-items:center;gap:2px;}
+
+  /* ---------- screen 1: chat + plus menu ---------- */
+  .chat-area{flex:1;display:flex;flex-direction:column;padding:8px 16px 0;position:relative;overflow:hidden;}
+  .date-pill{
+    align-self:center;font-size:10px;color:#7d91b1;padding:4px 11px;border-radius:999px;
+    background:rgba(18,31,54,.72);border:1px solid rgba(119,155,228,.10);margin-bottom:10px;
+  }
+  .e2e-strip{
+    align-self:center;display:flex;align-items:center;gap:6px;font-size:10px;color:#7d9bc8;
+    padding:5px 12px;border-radius:999px;background:rgba(23,45,82,.48);
+    border:1px solid rgba(82,132,230,.16);margin-bottom:15px;
+  }
+  .e2e-strip svg{width:11px;height:11px;color:#5ea0ff;}
+  .msg-row{display:flex;align-items:flex-end;gap:8px;margin-bottom:12px;max-width:100%;}
+  .msg-row.out{justify-content:flex-end;}
+  .msg-mini-avatar{
+    width:26px;height:26px;border-radius:9px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,#5a9cff,#3b5bfd);font-size:11px;font-weight:800;color:white;
+  }
+  .bubble-col{max-width:300px;display:flex;flex-direction:column;}
+  .msg-row.out .bubble-col{align-items:flex-end;}
+  .bubble{
+    padding:10px 13px;border-radius:17px;font-size:13.5px;line-height:1.55;color:#eaf2ff;
+    background:#12203a;border:1px solid rgba(111,150,230,.14);
+    border-bottom-left-radius:6px;
+    box-shadow:0 4px 14px rgba(0,0,0,.12);
+  }
+  .msg-row.out .bubble{
+    background:linear-gradient(135deg,#4a90ff,#2563eb);border:1px solid rgba(126,177,255,.35);
+    border-bottom-left-radius:17px;border-bottom-right-radius:6px;color:#fff;
+    box-shadow:0 8px 22px rgba(37,99,235,.28);
+  }
+  .msg-time{font-size:9.5px;color:#617795;margin-top:4px;padding:0 3px;}
+  .msg-row.out .msg-time{color:#6f86a8;}
+
+  .composer-zone{flex:none;padding:0 12px 22px;position:relative;z-index:8;}
+  .plus-menu{
+    position:absolute;left:14px;bottom:84px;width:264px;padding:8px;border-radius:22px;
+    background:linear-gradient(165deg,#13223d 0%,#0e1a30 100%);
+    border:1px solid rgba(111,155,244,.22);
+    box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02) inset,0 0 34px rgba(37,99,235,.14);
+  }
+  .plus-menu::after{
+    content:"";position:absolute;left:22px;bottom:-6px;width:12px;height:12px;transform:rotate(45deg);
+    background:#0e1a30;border-right:1px solid rgba(111,155,244,.22);border-bottom:1px solid rgba(111,155,244,.22);
+  }
+  .menu-item{display:flex;align-items:center;gap:11px;padding:9px 9px;border-radius:15px;}
+  .menu-item + .menu-item{margin-top:2px;}
+  .menu-item.active{
+    background:linear-gradient(135deg,rgba(59,130,246,.22),rgba(37,99,235,.10));
+    box-shadow:inset 0 0 0 1px rgba(94,150,255,.40);
+  }
+  .menu-ico{
+    width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;
+    background:rgba(38,64,112,.72);color:#86a8e4;
+  }
+  .menu-item.active .menu-ico{background:linear-gradient(145deg,#4f97ff,#2563eb);color:white;box-shadow:0 6px 16px rgba(37,99,235,.35);}
+  .menu-ico svg{width:18px;height:18px;}
+  .menu-text{min-width:0;flex:1;}
+  .menu-title{font-size:13px;font-weight:600;color:#eaf2ff;line-height:1.3;}
+  .menu-desc{font-size:9.5px;color:#7f94b5;margin-top:2px;line-height:1.35;}
+  .menu-badge{
+    font-size:8.5px;font-weight:700;color:#8dc0ff;background:rgba(59,130,246,.16);
+    border:1px solid rgba(90,145,255,.30);padding:2px 6px;border-radius:999px;flex:none;
+  }
+  .composer{
+    display:flex;align-items:center;gap:9px;padding:7px 7px 7px 9px;border-radius:25px;
+    background:#0e1a2f;border:1px solid rgba(104,143,222,.20);
+    box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  .round-btn{
+    width:37px;height:37px;border-radius:50%;display:grid;place-items:center;flex:none;color:#a9bad7;
+  }
+  .round-btn.plus{
+    background:linear-gradient(145deg,#579cff,#2f6df2);color:white;
+    box-shadow:0 6px 16px rgba(37,99,235,.42),inset 0 1px 0 rgba(255,255,255,.26);
+  }
+  .round-btn svg{width:19px;height:19px;}
+  .composer-input{flex:1;font-size:12.5px;color:#6e83a6;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .round-btn.send{background:rgba(45,79,140,.52);color:#8cb2ef;border:1px solid rgba(99,148,238,.20);}
+
+  /* ---------- screen 2: direct connect sheet ---------- */
+  .dim-bg{position:absolute;inset:0;z-index:1;pointer-events:none;filter:blur(2px);opacity:.36;transform:scale(1.02);}
+  .sheet-shade{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(4,9,18,.30) 0%,rgba(4,9,18,.65) 45%,rgba(4,9,18,.88) 100%);}
+  .bottom-sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:5;height:646px;
+    border-radius:30px 30px 0 0;padding:9px 22px 26px;
+    background:linear-gradient(180deg,#111e35 0%,#0c172b 58%,#0a1426 100%);
+    border-top:1px solid rgba(121,162,250,.30);
+    box-shadow:0 -26px 70px rgba(0,0,0,.56),inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .sheet-handle{width:38px;height:4px;border-radius:4px;background:rgba(178,200,245,.22);margin:0 auto 11px;}
+  .sheet-head{display:flex;align-items:flex-start;gap:12px;position:relative;}
+  .sheet-ico{
+    width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none;
+    background:linear-gradient(145deg,rgba(79,151,255,.30),rgba(37,99,235,.16));
+    border:1px solid rgba(102,158,255,.34);color:#7db2ff;
+    box-shadow:0 10px 24px rgba(37,99,235,.16);
+  }
+  .sheet-ico svg{width:24px;height:24px;}
+  .sheet-title{font-size:21px;font-weight:800;letter-spacing:.2px;line-height:1.2;}
+  .sheet-sub{font-size:11.5px;color:#8ca1c2;margin-top:5px;letter-spacing:.1px;}
+  .sheet-close{
+    position:absolute;right:-2px;top:-2px;width:32px;height:32px;border-radius:12px;
+    display:grid;place-items:center;color:#8da2c2;background:rgba(33,51,84,.55);
+  }
+  .sheet-close svg{width:16px;height:16px;}
+  .field{margin-top:17px;}
+  .label-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+  .label{font-size:12px;font-weight:600;color:#b7c7e2;letter-spacing:.15px;}
+  .label-tag{font-size:9.5px;color:#7890b4;background:rgba(23,40,70,.8);border:1px solid rgba(104,143,222,.16);padding:2px 7px;border-radius:999px;}
+  .input-box{
+    height:52px;border-radius:16px;display:flex;align-items:center;gap:10px;padding:0 13px;
+    background:#0a1528;border:1px solid rgba(97,138,224,.26);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.25);
+  }
+  .input-box.focus{border-color:#4f93ff;box-shadow:0 0 0 3px rgba(59,130,246,.16),inset 0 1px 2px rgba(0,0,0,.25);}
+  .input-box .lead{width:20px;height:20px;color:#6787bc;flex:none;}
+  .input-box .lead svg{width:20px;height:20px;}
+  .ip-text{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:14.5px;font-weight:600;color:#f1f6ff;letter-spacing:.2px;}
+  .port-text{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:14.5px;font-weight:600;color:#63a4ff;}
+  .input-box .trail{margin-left:auto;display:flex;align-items:center;gap:6px;color:#4fd1a1;font-size:10px;}
+  .input-box .trail svg{width:15px;height:15px;}
+  .help{font-size:10.5px;color:#7287a8;line-height:1.5;margin-top:6px;}
+  .help b{color:#9fb8df;font-weight:500;}
+  .secure-card{
+    display:flex;align-items:center;gap:10px;margin-top:15px;padding:11px 12px;border-radius:16px;
+    background:linear-gradient(135deg,rgba(20,66,58,.42),rgba(15,45,45,.30));
+    border:1px solid rgba(52,211,153,.20);
+  }
+  .secure-ico{width:32px;height:32px;border-radius:11px;background:rgba(52,211,153,.13);display:grid;place-items:center;color:#3ddc97;flex:none;}
+  .secure-ico svg{width:17px;height:17px;}
+  .secure-title{font-size:11.5px;font-weight:600;color:#c5f5e2;}
+  .secure-sub{font-size:9.5px;color:#77a99b;margin-top:2px;line-height:1.4;}
+  .primary-btn{
+    margin-top:16px;height:54px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(135deg,#579cff 0%,#2f6df2 58%,#245de0 100%);
+    box-shadow:0 14px 30px rgba(37,99,235,.38),inset 0 1px 0 rgba(255,255,255,.25);
+    color:white;font-size:15.5px;font-weight:700;letter-spacing:1px;
+  }
+  .primary-btn svg{width:17px;height:17px;}
+  .secondary-link{
+    display:flex;align-items:center;justify-content:center;gap:6px;margin-top:13px;
+    font-size:11px;color:#7fa8e8;letter-spacing:.2px;
+  }
+  .secondary-link svg{width:14px;height:14px;}
+
+  /* ---------- screen 3: allow direct connect ---------- */
+  .page-title{font-size:17px;font-weight:700;flex:1;}
+  .done-link{font-size:12px;color:#6aa5ff;font-weight:600;padding:6px 4px;}
+  .content{flex:1;padding:0 17px;display:flex;flex-direction:column;gap:13px;overflow:hidden;}
+  .toggle-card{
+    display:flex;align-items:center;gap:11px;padding:13px 13px;border-radius:18px;
+    background:linear-gradient(135deg,rgba(21,39,69,.92),rgba(14,28,52,.92));
+    border:1px solid rgba(103,145,230,.16);
+  }
+  .toggle-ico{width:38px;height:38px;border-radius:13px;background:rgba(59,130,246,.15);color:#62a2ff;display:grid;place-items:center;flex:none;}
+  .toggle-ico svg{width:19px;height:19px;}
+  .toggle-text{flex:1;}
+  .toggle-title{font-size:13px;font-weight:700;color:#f0f5ff;}
+  .toggle-sub{font-size:10px;color:#7f95b8;margin-top:3px;line-height:1.4;}
+  .switch{width:44px;height:26px;border-radius:999px;background:linear-gradient(135deg,#4f97ff,#2563eb);padding:3px;display:flex;justify-content:flex-end;box-shadow:0 0 18px rgba(59,130,246,.32);flex:none;}
+  .switch .knob{width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 2px 5px rgba(0,0,0,.3);}
+  .section-label{font-size:11px;font-weight:600;color:#8ea5c7;letter-spacing:.6px;margin-top:3px;display:flex;align-items:center;justify-content:space-between;}
+  .section-label span:last-child{font-size:9.5px;font-weight:400;color:#5f7699;letter-spacing:0;}
+  .addr-card{
+    border-radius:22px;padding:15px 15px 13px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(260px 170px at 95% 0%,rgba(64,132,255,.22),transparent 70%),
+      linear-gradient(155deg,#132746 0%,#0e1c35 56%,#0b172d 100%);
+    border:1px solid rgba(102,151,255,.26);
+    box-shadow:0 16px 36px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .addr-card::after{
+    content:"";position:absolute;right:-42px;top:-42px;width:130px;height:130px;border-radius:50%;
+    border:1px solid rgba(105,162,255,.14);box-shadow:0 0 0 18px rgba(86,145,255,.035),0 0 0 38px rgba(86,145,255,.025);
+  }
+  .addr-label{font-size:10px;color:#7f9cc9;letter-spacing:.3px;display:flex;align-items:center;gap:6px;}
+  .addr-label svg{width:12px;height:12px;color:#61a1ff;}
+  .addr-main{display:flex;align-items:baseline;gap:3px;margin-top:5px;position:relative;z-index:2;}
+  .addr-ip{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:25px;font-weight:700;color:#f6f9ff;letter-spacing:-.4px;}
+  .addr-port{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:17px;font-weight:700;color:#6ca9ff;}
+  .addr-divider{height:1px;background:rgba(116,156,236,.14);margin:12px 0 11px;}
+  .code-row{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:2;}
+  .code-label{font-size:9.5px;color:#7d97bf;letter-spacing:.3px;}
+  .code-value{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:19px;font-weight:700;color:#dceaff;letter-spacing:1.5px;margin-top:3px;}
+  .copy-btn{
+    display:flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:11px;flex:none;
+    background:rgba(76,140,255,.15);border:1px solid rgba(105,160,255,.30);color:#8ebcff;font-size:10.5px;font-weight:600;
+  }
+  .copy-btn svg{width:13px;height:13px;}
+  .addr-foot{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:9.5px;color:#83a0c8;position:relative;z-index:2;}
+  .addr-foot .ok{display:flex;align-items:center;gap:5px;color:#48d6a4;}
+  .addr-foot .dot{width:5px;height:5px;border-radius:50%;background:#3ddc97;box-shadow:0 0 0 3px rgba(61,220,151,.12);}
+  .tip{display:flex;align-items:flex-start;gap:6px;font-size:10px;line-height:1.5;color:#7186a8;padding:0 3px;}
+  .tip svg{width:13px;height:13px;flex:none;margin-top:1px;color:#5f8dd5;}
+  .request-card{
+    border-radius:20px;padding:13px 13px 12px;
+    background:linear-gradient(160deg,#13213a 0%,#0e1a30 100%);
+    border:1px solid rgba(105,149,238,.20);
+    box-shadow:0 14px 34px rgba(0,0,0,.24);
+  }
+  .request-head{display:flex;align-items:center;justify-content:space-between;}
+  .request-title{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#f0f5ff;}
+  .pulse{width:7px;height:7px;border-radius:50%;background:#ffb454;box-shadow:0 0 0 4px rgba(255,180,84,.12);}
+  .request-time{font-size:9.5px;color:#6880a4;}
+  .request-device{display:flex;align-items:center;gap:8px;margin-top:10px;}
+  .request-device-ico{width:30px;height:30px;border-radius:10px;background:rgba(62,131,255,.15);color:#68a6ff;display:grid;place-items:center;flex:none;}
+  .request-device-ico svg{width:16px;height:16px;}
+  .request-device-name{font-size:11px;color:#b8c9e5;}
+  .request-device-name b{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;color:#e9f2ff;letter-spacing:.4px;font-weight:600;}
+  .safety-code{display:flex;align-items:center;gap:5px;font-size:10px;color:#9db4d7;margin-left:auto;}
+  .safety-code b{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:13px;color:#ffd08a;letter-spacing:1.2px;}
+  .request-actions{display:flex;gap:9px;margin-top:11px;}
+  .ghost-btn{flex:1;height:38px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:600;color:#a8bad8;background:rgba(34,52,84,.55);border:1px solid rgba(114,150,224,.16);}
+  .accept-btn{flex:1.35;height:38px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:700;color:white;background:linear-gradient(135deg,#5398ff,#2563eb);box-shadow:0 8px 20px rgba(37,99,235,.30);}
+
+  .qr-card{
+    display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:20px;
+    background:linear-gradient(150deg,#111f38 0%,#0d192e 100%);
+    border:1px solid rgba(103,147,232,.18);
+    box-shadow:0 12px 28px rgba(0,0,0,.20);
+  }
+  .qr-box{
+    width:82px;height:82px;border-radius:14px;background:#f4f8ff;padding:7px;flex:none;
+    box-shadow:0 8px 18px rgba(0,0,0,.25),inset 0 0 0 1px rgba(11,23,45,.08);
+  }
+  .qr-box img{width:100%;height:100%;display:block;border-radius:3px;}
+  .qr-text{min-width:0;flex:1;}
+  .qr-title{font-size:12.5px;font-weight:700;color:#eef5ff;}
+  .qr-sub{font-size:9.5px;color:#7f95b8;line-height:1.5;margin-top:4px;}
+  .qr-tags{display:flex;gap:6px;margin-top:7px;}
+  .qr-tags span{
+    font-size:8.5px;color:#8fb7ef;background:rgba(65,128,240,.13);
+    border:1px solid rgba(98,150,242,.22);border-radius:999px;padding:2px 7px;
+  }
+
+  /* ---------- captions ---------- */
+  .caption{width:430px;margin-top:18px;display:flex;align-items:flex-start;gap:11px;padding:0 12px;}
+  .caption-num{
+    font-size:11px;font-weight:800;letter-spacing:1px;color:#6ea8ff;line-height:1.35;
+    font-family:"DejaVu Sans Mono","Liberation Mono",monospace;margin-top:2px;
+  }
+  .caption-title{font-size:14px;font-weight:700;color:#eaf2ff;letter-spacing:.2px;line-height:1.35;}
+  .caption-desc{font-size:10.5px;color:#7288aa;margin-top:3px;letter-spacing:.1px;}
+  .footnote{
+    position:absolute;left:74px;bottom:22px;z-index:5;font-size:10.5px;color:#465a7a;letter-spacing:.4px;
+  }
+  .footnote b{color:#6087c4;font-weight:500;}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 6.5h14M5 17.5h14M8 6.5v11M16 6.5v11" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">My Chat</div>
+        <div class="brand-sub">Point-to-point private chat · direct connect</div>
+      </div>
+    </div>
+    <div class="top-meta">
+      <div class="meta-pill"><span class="meta-dot"></span>无需注册</div>
+      <div class="meta-pill"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.4-2.9 7.7-7 9-4.1-1.3-7-4.6-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8"/><path d="M9 12l2.1 2.1L15.2 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>端到端加密</div>
+      <div class="meta-pill green"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12h4l2.5 6 4-12 2.5 6H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>不经过服务器</div>
+      <div class="meta-pill">UI DESIGN · v0.1</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <!-- ============ SCREEN 1 ============ -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="statusbar">
+            <span class="time">9:41</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="6" width="3" height="6" rx="1"/><rect x="9" y="3.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="1" width="3" height="11" rx="1"/></svg>
+              <svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <div class="app-header">
+            <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="avatar">A<span class="online"></span></div>
+            <div class="who">
+              <div class="name">Alex</div>
+              <div class="sub"><svg viewBox="0 0 24 24" fill="none"><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>My Chat ID · 7K2M-9QXA</div>
+            </div>
+            <div class="header-actions">
+              <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4 4L19 7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="icon-btn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></div>
+            </div>
+          </div>
+
+          <div class="chat-area">
+            <div class="date-pill">今天</div>
+            <div class="e2e-strip">
+              <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              端到端加密 · 仅这两台设备可见
+            </div>
+
+            <div class="msg-row in">
+              <div class="msg-mini-avatar">A</div>
+              <div class="bubble-col">
+                <div class="bubble">今晚能聊吗？</div>
+                <div class="msg-time">21:04</div>
+              </div>
+            </div>
+
+            <div class="msg-row out">
+              <div class="bubble-col">
+                <div class="bubble">可以，我开直连，把地址发你</div>
+                <div class="msg-time">21:05 · 已送达</div>
+              </div>
+            </div>
+
+            <div class="msg-row in">
+              <div class="msg-mini-avatar">A</div>
+              <div class="bubble-col">
+                <div class="bubble">好，我输入你的公网 IP</div>
+                <div class="msg-time">21:05</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer-zone">
+            <div class="plus-menu">
+              <div class="menu-item active">
+                <div class="menu-ico"><svg viewBox="0 0 24 24" fill="none"><circle cx="6" cy="12" r="2.2" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="6" r="2.2" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18" r="2.2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11l8-4M8 13l8 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+                <div class="menu-text">
+                  <div class="menu-title">直连设备</div>
+                  <div class="menu-desc">输入对方公网 IP 即可连接</div>
+                </div>
+                <div class="menu-badge">P2P</div>
+              </div>
+              <div class="menu-item">
+                <div class="menu-ico"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="14" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.8"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z" fill="currentColor"/></svg></div>
+                <div class="menu-text">
+                  <div class="menu-title">扫码直连</div>
+                  <div class="menu-desc">扫对方二维码，自动填好地址</div>
+                </div>
+              </div>
+              <div class="menu-item">
+                <div class="menu-ico"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 7.5A2.5 2.5 0 016 5h3l2 2.5h7A2.5 2.5 0 0120.5 10v6.5A2.5 2.5 0 0118 19H6a2.5 2.5 0 01-2.5-2.5v-9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+                <div class="menu-text">
+                  <div class="menu-title">发送文件</div>
+                  <div class="menu-desc">文件也将端到端加密直传</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="composer">
+              <div class="round-btn plus"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+              <div class="composer-input">输入消息…</div>
+              <div class="round-btn send"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 12l15-7.5-4 15-3.6-5.4L4.5 12z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="caption-num">01</div>
+        <div>
+          <div class="caption-title">聊天页 · 点「+」</div>
+          <div class="caption-desc">「直连设备」放在第一项，输入地址即可开始 P2P</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SCREEN 2 ============ -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="statusbar">
+            <span class="time">9:41</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="6" width="3" height="6" rx="1"/><rect x="9" y="3.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="1" width="3" height="11" rx="1"/></svg>
+              <svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <div class="dim-bg">
+            <div class="app-header">
+              <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="avatar">A<span class="online"></span></div>
+              <div class="who"><div class="name">Alex</div><div class="sub">My Chat ID · 7K2M-9QXA</div></div>
+              <div class="header-actions"><div class="icon-btn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></div></div>
+            </div>
+            <div class="chat-area">
+              <div class="msg-row in"><div class="msg-mini-avatar">A</div><div class="bubble-col"><div class="bubble">今晚能聊吗？</div></div></div>
+              <div class="msg-row out"><div class="bubble-col"><div class="bubble">可以，我开直连，把地址发你</div></div></div>
+            </div>
+          </div>
+          <div class="sheet-shade"></div>
+
+          <div class="bottom-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-head">
+              <div class="sheet-ico">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="6" cy="12" r="2.1" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="6" r="2.1" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18" r="2.1" stroke="currentColor" stroke-width="1.8"/><path d="M8 11l8-4M8 13l8 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </div>
+              <div>
+                <div class="sheet-title">直连设备</div>
+                <div class="sheet-sub">不经过服务器 · 端到端加密 · 点对点直传</div>
+              </div>
+              <div class="sheet-close"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <div class="label">对方公网地址</div>
+                <div class="label-tag">IPv4 / IPv6</div>
+              </div>
+              <div class="input-box focus">
+                <div class="lead"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5S14.4 18.1 12 20.5M12 3.5C9.6 5.9 8.4 8.8 8.4 12S9.6 18.1 12 20.5" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                <div class="ip-text">203.0.113.5</div>
+                <div class="trail"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12.2l2.3 2.3 4.7-4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="help">只填公网 IP；IPv6 直接填写完整地址，端口由 My Chat 自动处理</div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <div class="label">设备验证码</div>
+                <div class="label-tag">用于确认设备身份</div>
+              </div>
+              <div class="input-box">
+                <div class="lead"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+                <div class="ip-text" style="letter-spacing:1.3px;">7K2M-9QXA</div>
+                <div class="trail"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12.2l2.3 2.3 4.7-4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="help">在对方「允许直连」页查看；二维码直连无需手输</div>
+            </div>
+
+            <div class="secure-card">
+              <div class="secure-ico"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.4-2.9 7.7-7 9-4.1-1.3-7-4.6-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8"/><path d="M9 12l2.1 2.1L15.2 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div>
+                <div class="secure-title">连接只建立在这两台设备之间</div>
+                <div class="secure-sub">地址只用于找到对方，聊天内容不会上传到任何服务器</div>
+              </div>
+            </div>
+
+            <div class="primary-btn">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M13 2.5L5.5 13h5.2L10 21.5 18.5 10h-5.3L13 2.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              直连
+            </div>
+            <div class="secondary-link">
+              <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="14" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.8"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z" fill="currentColor"/></svg>
+              改为扫码直连
+            </div>
+          </div>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="caption-num">02</div>
+        <div>
+          <div class="caption-title">直连设备 · 输入地址</div>
+          <div class="caption-desc">只填公网 IP + 设备验证码，端口自动处理</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SCREEN 3 ============ -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="statusbar">
+            <span class="time">9:41</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="6" width="3" height="6" rx="1"/><rect x="9" y="3.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="1" width="3" height="11" rx="1"/></svg>
+              <svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <div class="app-header">
+            <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="page-title">直连设置</div>
+            <div class="done-link">完成</div>
+          </div>
+
+          <div class="content">
+            <div class="toggle-card">
+              <div class="toggle-ico"><svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5M7 10l5-5 5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+              <div class="toggle-text">
+                <div class="toggle-title">允许被直连</div>
+                <div class="toggle-sub">打开后，对方输入你的地址即可发起连接</div>
+              </div>
+              <div class="switch"><div class="knob"></div></div>
+            </div>
+
+            <div class="section-label"><span>我的直连地址</span><span>对方填写这一串</span></div>
+
+            <div class="addr-card">
+              <div class="addr-label"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5S14.4 18.1 12 20.5M12 3.5C9.6 5.9 8.4 8.8 8.4 12S9.6 18.1 12 20.5" stroke="currentColor" stroke-width="1.5"/></svg>公网 IPv4</div>
+              <div class="addr-main">
+                <span class="addr-ip">203.0.113.5</span>
+              </div>
+              <div class="addr-divider"></div>
+              <div class="code-row">
+                <div>
+                  <div class="code-label">设备验证码</div>
+                  <div class="code-value">7K2M-9QXA</div>
+                </div>
+                <div class="copy-btn"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="2.2" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 15.5H5A1.5 1.5 0 013.5 14V5A1.5 1.5 0 015 3.5h9A1.5 1.5 0 0115.5 5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>复制</div>
+              </div>
+              <div class="addr-foot">
+                <div class="ok"><span class="dot"></span>UDP / QUIC 监听中</div>
+                <div>公网可达</div>
+                <div>自动匹配</div>
+              </div>
+            </div>
+
+            <div class="tip">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M12 10.5v5M12 7.6v.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+              把这个地址和验证码发给对方，或让对方直接扫你的连接二维码。
+            </div>
+
+            <div class="request-card">
+              <div class="request-head">
+                <div class="request-title"><span class="pulse"></span>新的直连请求</div>
+                <div class="request-time">刚刚</div>
+              </div>
+              <div class="request-device">
+                <div class="request-device-ico"><svg viewBox="0 0 24 24" fill="none"><rect x="7" y="3" width="10" height="18" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M10.5 18h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+                <div class="request-device-name">设备 <b>7K2M-9QXA</b> 请求连接</div>
+                <div class="safety-code">安全码 <b>4821</b></div>
+              </div>
+              <div class="request-actions">
+                <div class="ghost-btn">拒绝</div>
+                <div class="accept-btn">接受并建立加密连接</div>
+              </div>
+            </div>
+
+            <div class="qr-card">
+              <div class="qr-box"><img src="data:image/png;base64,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" alt=""></div>
+              <div class="qr-text">
+                <div class="qr-title">让对方扫码直连</div>
+                <div class="qr-sub">二维码包含地址和设备验证码，对方扫码后自动填入，无需手输。</div>
+                <div class="qr-tags"><span>扫码直连</span><span>本机生成</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="caption-num">03</div>
+        <div>
+          <div class="caption-title">接收方 · 允许直连</div>
+          <div class="caption-desc">展示自己的地址与验证码，确认对方的直连请求</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote"><b>My Chat</b> · 设计阶段示意稿 · 实际界面以开发版本为准</div>
+</div>
+</body>
+</html>

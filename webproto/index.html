@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>My Chat · 零服务器版 · 设计蓝图</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  :root{
+    --desk-bg:#050912;--desk-line:rgba(118,156,230,.08);--text:#eef4ff;--muted:#7f95b8;--blue:#4b93ff;
+  }
+  html,body{min-height:100%;background:var(--desk-bg);color:var(--text);font-family:"Noto Sans CJK SC","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;}
+  button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;text-align:inherit;}
+  input{font:inherit;outline:none;}
+  .i{width:20px;height:20px;display:block;flex:none;}
+  .desk{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;gap:58px;padding:28px 32px;
+    background:
+      radial-gradient(900px 520px at 8% 0%,rgba(43,104,255,.22),transparent 64%),
+      radial-gradient(820px 520px at 95% 95%,rgba(70,70,255,.14),transparent 66%),
+      linear-gradient(160deg,#060b16 0%,#081120 46%,#060b15 100%);
+  }
+  .desk::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(var(--desk-line) 1px,transparent 1px),linear-gradient(90deg,var(--desk-line) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(180deg,rgba(0,0,0,.7),rgba(0,0,0,.1) 80%,transparent);}
+  .side{position:relative;z-index:2;width:330px;flex:none;}
+  .side-brand{display:flex;align-items:center;gap:13px;margin-bottom:24px;}
+  .logo{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#4d97ff,#2563eb 72%);box-shadow:0 10px 26px rgba(37,99,235,.36),inset 0 1px 0 rgba(255,255,255,.28);}
+  .logo .i{width:26px;height:26px;color:#fff;}
+  .side-title{font-size:24px;font-weight:800;line-height:1.15;}
+  .side-sub{font-size:11px;color:#8199bd;letter-spacing:.6px;margin-top:5px;}
+  .side-note{border:1px solid rgba(110,150,235,.20);background:rgba(13,24,43,.68);border-radius:16px;padding:13px 14px;font-size:12px;line-height:1.65;color:#9bb0cf;margin-bottom:18px;}
+  .side-note b{color:#dbe8fb;}
+  .side-label{font-size:10px;letter-spacing:1.1px;color:#5f7ca6;font-weight:700;margin:16px 0 8px;}
+  .side-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .side-btn{display:flex;align-items:center;gap:8px;height:38px;padding:0 11px;border-radius:11px;background:rgba(16,29,52,.75);border:1px solid rgba(104,144,224,.18);color:#b6c9e6;font-size:11.5px;font-weight:550;transition:.15s;}
+  .side-btn:hover{background:rgba(32,62,112,.8);border-color:rgba(104,154,255,.42);color:#eaf3ff;}
+  .side-btn .i{width:14px;height:14px;color:#6ea8ff;}
+  .side-foot{margin-top:20px;font-size:10px;color:#4f6789;line-height:1.6;}
+  .device-wrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;flex:none;}
+  .device{width:412px;height:866px;padding:10px;border-radius:56px;position:relative;background:linear-gradient(150deg,#1a2233 0%,#070a11 32%,#05070c 72%,#151c2b 100%);box-shadow:0 40px 86px rgba(0,0,0,.62),0 0 0 1px rgba(150,180,255,.10),0 0 64px rgba(37,99,235,.10),inset 0 0 0 1px rgba(255,255,255,.05);}
+  .device::before{content:"";position:absolute;right:-3px;top:180px;width:3px;height:74px;border-radius:0 3px 3px 0;background:#1a2130;}
+  .device::after{content:"";position:absolute;right:-3px;top:274px;width:3px;height:42px;border-radius:0 3px 3px 0;background:#161c29;}
+  .caption{font-size:10.5px;color:#667f9f;margin-top:14px;letter-spacing:.25px;}
+
+  /* ===== APP THEME ===== */
+  .app{
+    --bg:#070a0f;--text:#f4f7fc;--muted:#8791a3;--muted2:#677283;--search:#1a1f28;--surface:#111722;--surface2:#151c28;
+    --border:rgba(255,255,255,.075);--divider:rgba(255,255,255,.065);--chip:#131923;--chip-border:rgba(255,255,255,.11);
+    --accent:#4b93ff;--accent-soft:rgba(75,147,255,.15);--accent-border:rgba(92,154,255,.45);
+    width:392px;height:846px;border-radius:46px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+    background:var(--bg);color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+  }
+  .app[data-theme="light"]{
+    --bg:#f5f7fb;--text:#101828;--muted:#667085;--muted2:#98a2b3;--search:#e9edf5;--surface:#ffffff;--surface2:#eef2f8;
+    --border:rgba(16,24,40,.08);--divider:rgba(16,24,40,.07);--chip:#eef2f8;--chip-border:rgba(16,24,40,.08);
+    --accent:#2563eb;--accent-soft:rgba(37,99,235,.12);--accent-border:rgba(37,99,235,.4);
+  }
+  .app[data-theme="light"] .statusbar{color:#101828;}
+  .app[data-theme="light"] .homebar{background:#101828;opacity:.35;}
+  .app[data-theme="light"] .primary-btn{color:#fff;}
+  .app[data-theme="light"] .soft-card{background:#fff;border-color:rgba(16,24,40,.08);box-shadow:0 8px 22px rgba(16,24,40,.05);}
+  .app[data-theme="light"] .row-card,.app[data-theme="light"] .id-field,.app[data-theme="light"] .uid-value{background:#fff;border-color:rgba(16,24,40,.08);}
+  .app[data-theme="light"] .uid-value,.app[data-theme="light"] .big-address{background:#f0f4fa;color:#1d4ed8;}
+  .app[data-theme="light"] .sub-head .sub-title,.app[data-theme="light"] .home-title{color:#101828;}
+  .statusbar{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:3px 21px 0;color:var(--text);font-size:13px;font-weight:600;position:relative;z-index:10;}
+  .status-icons{display:flex;align-items:center;gap:5px;}
+  .status-icons svg{height:12px;width:auto;display:block;}
+  .homebar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:118px;height:4px;border-radius:4px;background:var(--text);opacity:.62;z-index:30;pointer-events:none;}
+  .view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+  .scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;}
+  .scroll::-webkit-scrollbar{display:none;}
+
+  /* header */
+  .home-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:2px 16px 7px 19px;height:57px;}
+  .home-title{font-size:27px;font-weight:800;letter-spacing:.1px;line-height:1;}
+  .head-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--text);border:1px solid var(--surface);}
+  .head-btn .i{width:24px;height:24px;}
+  .sub-head{flex:none;height:52px;display:flex;align-items:center;gap:8px;padding:0 15px 0 9px;}
+  .back-btn{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:var(--text);flex:none;}
+  .back-btn .i{width:21px;height:21px;}
+  .sub-title{font-size:18px;font-weight:750;letter-spacing:.1px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .head-right{font-size:11px;color:var(--muted);padding:6px 5px;font-weight:500;}
+  .home-head .head-right{color:var(--muted);}
+
+  /* home */
+  .search-wrap{flex:none;padding:0 16px 10px;}
+  .search-box{height:44px;border-radius:22px;background:var(--search);display:flex;align-items:center;gap:9px;padding:0 14px;color:var(--muted);border:1.5px solid transparent;}
+  .search-box:focus-within{border-color:var(--accent-border);}
+  .search-box .i{width:18px;height:18px;}
+  .search-box input{flex:1;background:transparent;border:none;color:var(--text);font-size:13px;min-width:0;}
+  .search-box input::placeholder{color:var(--muted);}
+  .filter-row{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 17px;height:34px;margin-bottom:5px;}
+  .filter-left{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--text);}
+  .filter-left .i{width:14px;height:14px;color:var(--muted);}
+  .contact-filter-btn{display:flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;background:var(--chip);border:1px solid var(--chip-border);color:var(--muted);font-size:11px;font-weight:500;}
+  .contact-filter-btn .i{width:13px;height:13px;}
+  .filter-chips{display:flex;gap:6px;padding:0 17px 8px;flex-wrap:wrap;}
+  .chip-btn{height:26px;padding:0 10px;border-radius:999px;background:var(--chip);border:1px solid var(--chip-border);color:var(--muted);font-size:10px;font-weight:550;}
+  .chip-btn.on{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);}
+  .conv-list{flex:1;overflow-y:auto;scrollbar-width:none;}
+  .conv-list::-webkit-scrollbar{display:none;}
+  .conv-item{position:relative;display:flex;align-items:center;gap:11px;height:84px;padding:0 16px 0 21px;width:100%;}
+  .conv-item::after{content:"";position:absolute;left:84px;right:16px;bottom:0;height:1px;background:var(--divider);}
+  .conv-item:last-child::after{display:none;}
+  .unread-dot{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:6.5px;height:6.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .avatar{width:50px;height:50px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;position:relative;box-shadow:0 7px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.24);}
+  .avatar svg{width:25px;height:25px;}
+  .avatar.sm{width:42px;height:42px;font-size:15px;}
+  .avatar.lg{width:58px;height:58px;font-size:21px;}
+  .av-blue{background:linear-gradient(145deg,#66a7ff 0%,#2f6df2 60%,#2457d8 100%);}
+  .av-teal{background:linear-gradient(145deg,#45dcc9 0%,#12a594 65%,#0c8579 100%);}
+  .av-indigo{background:linear-gradient(145deg,#8e8cff 0%,#5b54e8 65%,#4640c7 100%);}
+  .av-amber{background:linear-gradient(145deg,#ffc56c 0%,#e5962f 65%,#c77718 100%);}
+  .av-rose{background:linear-gradient(145deg,#ff9bae 0%,#ef5d7e 65%,#cf3c60 100%);}
+  .av-slate{background:linear-gradient(145deg,#7b8ca9 0%,#4d5d78 65%,#3b4961 100%);}
+  .conv-main{flex:1;min-width:0;}
+  .conv-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .conv-name{font-size:15.5px;font-weight:650;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);}
+  .conv-preview{margin-top:5px;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;display:flex;align-items:center;gap:4px;}
+  .conv-preview .i{width:11px;height:11px;color:var(--muted2);}
+  .conv-meta{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;height:37px;flex:none;}
+  .conv-time{font-size:11px;color:var(--muted2);flex:none;}
+  .conv-status{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:500;}
+  .conv-status .sdot{width:5px;height:5px;border-radius:50%;}
+  .conv-status.direct{color:#35c997;}.conv-status.direct .sdot{background:#35c997;box-shadow:0 0 0 2.5px rgba(53,201,151,.13);}
+  .conv-status.wait{color:#d9a34a;}.conv-status.wait .sdot{background:#d9a34a;}
+  .conv-status.off{color:var(--muted2);}.conv-status.off .sdot{background:var(--muted2);}
+  .empty{padding:44px 20px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7;}
+
+  /* menus/sheets */
+  .overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;animation:fade .16s ease;}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .sheet{width:100%;background:var(--surface);border-radius:24px 24px 0 0;border-top:1px solid var(--border);padding:10px 10px 28px;animation:up .2s ease;}
+  @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:translateY(0);opacity:1}}
+  /* home dropdown menu (WeChat style) */
+  .menu-catcher{position:absolute;inset:0;z-index:40;background:transparent;}
+  .popover-menu{position:absolute;top:96px;right:14px;width:224px;z-index:45;background:#1b212c;border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:5px 0;box-shadow:0 20px 46px rgba(0,0,0,.50),0 2px 8px rgba(0,0,0,.25);animation:pop .14s ease;transform-origin:96% 0;}
+  @keyframes pop{from{opacity:0;transform:scale(.94) translateY(-4px)}to{opacity:1;transform:none}}
+  .popover-menu::before{content:"";position:absolute;top:-6px;right:24px;width:11px;height:11px;background:#1b212c;border-left:1px solid rgba(255,255,255,.09);border-top:1px solid rgba(255,255,255,.09);transform:rotate(45deg);}
+  .app[data-theme="light"] .popover-menu{background:#fff;border-color:rgba(16,24,40,.08);box-shadow:0 16px 36px rgba(16,24,40,.18);}
+  .app[data-theme="light"] .popover-menu::before{background:#fff;border-color:rgba(16,24,40,.08);}
+  .pm-item{display:flex;align-items:center;gap:14px;width:100%;height:52px;padding:0 17px;color:var(--text);font-size:14px;font-weight:550;letter-spacing:.2px;position:relative;z-index:1;}
+  .pm-item:active{background:rgba(255,255,255,.06);}
+  .app[data-theme="light"] .pm-item:active{background:rgba(16,24,40,.05);}
+  .pm-item .pm-ico{width:21px;height:21px;flex:none;color:var(--text);opacity:.92;}
+  .pm-item .pm-ico .i{width:21px;height:21px;}
+  .pm-item.muted{color:var(--muted);}
+  .pm-item .pm-note{margin-left:auto;font-size:9px;color:var(--muted2);font-weight:500;}
+  .pm-back{height:38px;border-bottom:1px solid var(--divider);}
+  .pm-back .pm-ico{width:16px;height:16px;color:var(--muted);}
+  .pm-back .pm-ico .i{width:16px;height:16px;}
+  .pm-title{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.3px;}
+  .picker-sheet{width:100%;max-height:74%;overflow-y:auto;background:var(--surface);border-radius:24px 24px 0 0;border-top:1px solid var(--border);padding:10px 12px 26px;animation:up .2s ease;scrollbar-width:none;}
+  .picker-sheet::-webkit-scrollbar{display:none;}
+  .picker-title{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.3px;padding:8px 5px 9px;display:flex;align-items:center;justify-content:space-between;}
+  .picker-row{display:flex;align-items:center;gap:11px;width:100%;padding:8px 6px;border-radius:14px;}
+  .picker-row:active{background:var(--surface2);}
+  .picker-main{flex:1;min-width:0;text-align:left;}
+  .picker-name{font-size:13.5px;font-weight:600;color:var(--text);}
+  .picker-sub{font-size:9.5px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:4px;}
+  .picker-sheet .close-row{width:100%;height:42px;border-radius:13px;background:var(--surface2);color:var(--muted);font-size:12px;font-weight:600;text-align:center;margin-top:6px;}
+  .sheet-handle{width:38px;height:4px;border-radius:4px;background:var(--muted2);opacity:.5;margin:0 auto 10px;}
+  .sheet-item{display:flex;align-items:center;gap:11px;width:100%;padding:13px 12px;border-radius:14px;font-size:13.5px;font-weight:550;color:var(--text);}
+  .sheet-item:active{background:var(--surface2);}
+  .sheet-item .ico{width:32px;height:32px;border-radius:10px;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent);flex:none;}
+  .sheet-item .ico .i{width:16px;height:16px;}
+  .sheet-item small{display:block;font-size:9.5px;color:var(--muted);font-weight:400;margin-top:2px;}
+  .sheet-cancel{width:100%;height:44px;border-radius:14px;background:var(--surface2);color:var(--muted);font-size:12px;font-weight:600;text-align:center;margin-top:6px;}
+
+  /* onboarding */
+  .onboard{padding:2px 20px 20px;display:flex;flex-direction:column;flex:1;min-height:0;}
+  .onboard-top{display:flex;align-items:center;justify-content:space-between;height:42px;}
+  .onboard-brand{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;}
+  .skip{font-size:12px;color:var(--muted);font-weight:600;padding:6px 2px;}
+  .onboard h1{font-size:25px;font-weight:800;line-height:1.25;margin-top:10px;letter-spacing:.2px;}
+  .onboard .lead{font-size:11px;color:var(--muted);line-height:1.6;margin-top:7px;}
+  .big-avatar{width:96px;height:96px;border-radius:50%;margin:22px auto 12px;display:grid;place-items:center;color:#fff;box-shadow:0 14px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.25);}
+  .big-avatar svg{width:44px;height:44px;}
+  .avatar-choices{display:flex;justify-content:center;gap:10px;margin-top:9px;}
+  .av-pick{width:34px;height:34px;border-radius:50%;border:2px solid transparent;position:relative;}
+  .av-pick.on{border-color:#fff;box-shadow:0 0 0 3px var(--accent-soft);}
+  .field{margin-top:14px;}
+  .field-label{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:7px;}
+  .field-label .optional{font-size:9.5px;font-weight:400;color:var(--muted2);}
+  .input-box{height:48px;border-radius:15px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:9px;padding:0 12px;}
+  .input-box.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .input-box .lead{width:17px;height:17px;color:var(--muted);flex:none;}
+  .input-box input{flex:1;min-width:0;background:transparent;border:none;color:var(--text);font-size:13.5px;font-weight:600;}
+  .input-box .clear{width:18px;height:18px;border-radius:50%;background:var(--chip);display:grid;place-items:center;color:var(--muted);flex:none;}
+  .input-box .clear .i{width:10px;height:10px;}
+  .theme-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .theme-opt{border-radius:14px;border:1.5px solid var(--border);background:var(--surface);padding:8px;display:flex;flex-direction:column;gap:6px;align-items:center;font-size:10px;color:var(--muted);font-weight:600;}
+  .theme-opt.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);color:var(--text);}
+  .theme-prev{width:100%;height:36px;border-radius:9px;overflow:hidden;border:1px solid var(--border);position:relative;}
+  .theme-prev.dark{background:#0b111d;}.theme-prev.dark::before{content:"";position:absolute;left:7px;top:8px;right:22px;height:5px;border-radius:3px;background:#5a9cff;}
+  .theme-prev.dark::after{content:"";position:absolute;left:7px;top:20px;right:8px;height:4px;border-radius:3px;background:#25324a;}
+  .theme-prev.light{background:#f3f6fb;}.theme-prev.light::before{content:"";position:absolute;left:7px;top:8px;right:22px;height:5px;border-radius:3px;background:#2f6df2;}
+  .theme-prev.light::after{content:"";position:absolute;left:7px;top:20px;right:8px;height:4px;border-radius:3px;background:#cbd5e5;}
+  .theme-prev.auto{background:linear-gradient(90deg,#0b111d 50%,#f3f6fb 50%);}
+  .theme-prev.auto::before{content:"";position:absolute;left:7px;top:8px;right:22px;height:5px;border-radius:3px;background:#5a9cff;}
+  .theme-prev.auto::after{content:"";position:absolute;left:7px;top:20px;right:8px;height:4px;border-radius:3px;background:#7c8da8;opacity:.7;}
+  .onboard-bottom{margin-top:auto;display:flex;flex-direction:column;gap:9px;padding-top:12px;}
+  .primary-btn{height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(135deg,#579cff 0%,#2f6df2 58%,#245de0 100%);box-shadow:0 13px 28px rgba(37,99,235,.36),inset 0 1px 0 rgba(255,255,255,.24);color:white;font-size:14px;font-weight:700;letter-spacing:.8px;width:100%;}
+  .primary-btn .i{width:17px;height:17px;}
+  .ghost-btn{height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:12px;font-weight:550;width:100%;}
+  .ghost-btn .i{width:15px;height:15px;}
+  .bottom-zone{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:9px;}
+
+  /* chat */
+  .chat-head{flex:none;display:flex;align-items:center;gap:10px;padding:2px 14px 11px 10px;}
+  .chat-who{flex:1;min-width:0;}
+  .chat-name{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .flow-card{margin-top:13px;border-radius:19px;padding:14px;background:var(--surface);border:1px solid var(--border);}
+  .flow-label{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;font-weight:600;color:var(--muted);letter-spacing:.2px;margin-bottom:6px;}
+  .flow-ip{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:14px;font-weight:650;color:var(--accent);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .flow-link{display:flex;align-items:center;gap:9px;padding:9px 4px;color:var(--muted2);font-size:9px;}
+  .flow-link::before,.flow-link::after{content:"";flex:1;height:1px;background:var(--divider);}
+  .flow-link span{display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600;letter-spacing:.3px;white-space:nowrap;}
+  .flow-link .i{width:12px;height:12px;}
+  .chat-sub{font-size:10px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:4px;}
+  .chat-sub .dot{width:5px;height:5px;border-radius:50%;background:#35c997;}
+  .chat-sub.off .dot{background:#d9a34a;}
+  .chat-action{display:flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:999px;background:var(--chip);border:1px solid var(--chip-border);color:var(--muted);font-size:10px;font-weight:550;flex:none;}
+  .chat-action.icon-only{width:31px;padding:0;justify-content:center;}
+  .chat-action.icon-only .i{width:15px;height:15px;}
+  .chat-view{background:var(--bg);}
+  .chat-view .chat-head{background:linear-gradient(180deg,rgba(7,10,15,.58) 0%,rgba(7,10,15,.16) 76%,rgba(7,10,15,0) 100%);}
+  .chat-view .composer-zone{background:linear-gradient(0deg,rgba(7,10,15,.78) 0%,rgba(7,10,15,.34) 72%,rgba(7,10,15,0) 100%);}
+  .app[data-theme="light"] .chat-view .chat-head{background:linear-gradient(180deg,rgba(247,249,255,.80) 0%,rgba(247,249,255,.14) 78%,rgba(247,249,255,0) 100%);}
+  .app[data-theme="light"] .chat-view .composer-zone{background:linear-gradient(0deg,rgba(247,249,255,.88) 0%,rgba(247,249,255,.30) 72%,rgba(247,249,255,0) 100%);}
+  .status-banner{flex:none;margin:0 14px 8px;padding:10px 11px;border-radius:15px;background:linear-gradient(135deg,rgba(91,63,21,.48),rgba(44,35,22,.38));border:1px solid rgba(217,163,74,.25);display:flex;align-items:center;gap:9px;}
+  .banner-ico{width:30px;height:30px;border-radius:10px;background:rgba(217,163,74,.14);display:grid;place-items:center;color:#e4b25d;flex:none;}
+  .banner-ico .i{width:16px;height:16px;}
+  .banner-main{flex:1;min-width:0;}
+  .banner-title{font-size:11.5px;font-weight:600;color:#f0d6a7;line-height:1.35;}
+  .banner-sub{font-size:9px;color:#a69980;line-height:1.45;margin-top:2px;}
+  .retry-btn{flex:none;height:30px;padding:0 10px;border-radius:10px;background:rgba(217,163,74,.16);border:1px solid rgba(227,178,95,.30);color:#f0ce93;font-size:10px;font-weight:600;display:flex;align-items:center;gap:4px;}
+  .retry-btn .i{width:12px;height:12px;}
+  .chat-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 14px 0;display:flex;flex-direction:column;scrollbar-width:none;}
+  .chat-body::-webkit-scrollbar{display:none;}
+  .date-pill{align-self:center;font-size:9.5px;color:var(--muted);padding:4px 11px;border-radius:999px;background:var(--chip);border:1px solid var(--chip-border);margin-bottom:11px;}
+  .msg-row{display:flex;align-items:flex-end;gap:8px;margin-bottom:12px;width:100%;min-width:0;}
+  .msg-row.out{justify-content:flex-end;}
+  .msg-avatar{display:none;}
+  .msg-col{max-width:84%;min-width:0;display:flex;flex-direction:column;}
+  .msg-row.out .msg-col{align-items:flex-end;}
+  .bubble{padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.5;color:var(--text);background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:6px;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
+  .msg-row.out .bubble{background:linear-gradient(135deg,#4a90ff,#2563eb);border:1px solid rgba(126,177,255,.35);border-bottom-left-radius:16px;border-bottom-right-radius:6px;color:#fff;box-shadow:0 8px 22px rgba(37,99,235,.25);}
+  .bubble.queued{background:var(--surface);border:1px dashed var(--muted2);color:var(--text);border-bottom-right-radius:6px;box-shadow:none;}
+  .msg-meta{font-size:9px;color:var(--muted2);margin-top:4px;padding:0 2px;display:flex;align-items:center;gap:4px;justify-content:flex-end;}
+  .msg-meta.wait{color:#d9a34a;}
+  .composer-zone{flex:none;padding:8px 12px 24px;background:var(--bg);}
+  .composer{display:flex;align-items:center;gap:8px;padding:7px 7px 7px 8px;border-radius:25px;background:var(--surface);border:1px solid var(--border);}
+  .round-btn{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--muted);background:var(--surface2);}
+  .round-btn .i{width:19px;height:19px;}
+  .round-btn.send{background:linear-gradient(145deg,#579cff,#2f6df2);color:#fff;}
+  .composer input{flex:1;min-width:0;background:transparent;border:none;color:var(--text);font-size:12.5px;}
+  .composer input::placeholder{color:var(--muted);}
+  /* chat background settings */
+  .bg-preview{height:196px;border-radius:20px;border:1px solid var(--border);padding:15px 14px;display:flex;flex-direction:column;gap:9px;overflow:hidden;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);}
+  .bg-preview::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,10,15,.10),rgba(7,10,15,.42));pointer-events:none;}
+  .bg-demo{position:relative;z-index:1;max-width:78%;padding:8px 12px;border-radius:15px;font-size:11.5px;line-height:1.45;border-bottom-left-radius:5px;background:rgba(17,23,34,.88);border:1px solid rgba(255,255,255,.09);color:#eef4ff;backdrop-filter:blur(4px);}
+  .bg-demo.out{align-self:flex-end;background:linear-gradient(135deg,#4a90ff,#2563eb);border-color:rgba(126,177,255,.35);border-bottom-left-radius:15px;border-bottom-right-radius:5px;color:#fff;}
+  .bg-demo.pill{align-self:center;padding:4px 10px;border-radius:999px;background:rgba(15,23,38,.72);border:1px solid rgba(255,255,255,.08);color:#9db0cd;font-size:9px;}
+  .bg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+  .bg-opt{border-radius:15px;border:1.5px solid var(--border);background:var(--surface);padding:7px;display:flex;flex-direction:column;gap:6px;align-items:center;font-size:9.5px;font-weight:600;color:var(--muted);}
+  .bg-opt.on{border-color:var(--accent);color:var(--text);box-shadow:0 0 0 3px var(--accent-soft);}
+  .bg-thumb{width:100%;height:58px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background-size:cover;background-position:center;display:block;}
+  .upload-card{display:flex;align-items:center;gap:10px;margin-top:10px;padding:11px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--border);cursor:pointer;}
+  .upload-card .up-ico{width:34px;height:34px;border-radius:11px;background:var(--accent-soft);border:1px solid var(--accent-border);display:grid;place-items:center;color:var(--accent);flex:none;}
+  .upload-card .up-ico .i{width:17px;height:17px;}
+  .upload-card .up-main{flex:1;min-width:0;}
+  .upload-card .up-title{font-size:11.5px;font-weight:650;color:var(--text);display:block;line-height:1.35;}
+  .upload-card .up-sub{font-size:8.8px;color:var(--muted);margin-top:3px;line-height:1.4;display:block;}
+  .upload-card .chev{font-size:16px;color:var(--muted2);flex:none;}
+  .chips-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;}
+  .tag{border-radius:999px;background:var(--chip);border:1px solid var(--chip-border);color:var(--muted);font-size:9px;padding:4px 8px;}
+
+  /* add friend */
+  .tabs{flex:none;display:flex;margin:2px 17px 12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:4px;height:44px;gap:3px;}
+  .tab{flex:1;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:550;color:var(--muted);}
+  .tab .i{width:14px;height:14px;}
+  .tab.active{background:linear-gradient(145deg,#3d7ff2,#2a5ed7);color:#fff;font-weight:650;box-shadow:0 6px 15px rgba(37,99,235,.30),inset 0 1px 0 rgba(255,255,255,.20);}
+  .add-body{flex:1;min-height:0;overflow-y:auto;padding:0 18px 18px;display:flex;flex-direction:column;scrollbar-width:none;}
+  .add-body::-webkit-scrollbar{display:none;}
+  .add-intro{display:flex;align-items:flex-start;gap:11px;}
+  .intro-icon{width:38px;height:38px;border-radius:13px;flex:none;display:grid;place-items:center;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);}
+  .intro-icon .i{width:19px;height:19px;}
+  .intro-title{font-size:16px;font-weight:750;line-height:1.25;color:var(--text);}
+  .intro-sub{font-size:10.5px;color:var(--muted);line-height:1.5;margin-top:4px;}
+  .hint{font-size:9.5px;color:var(--muted);line-height:1.45;margin-top:5px;padding-left:2px;}
+  .invite-card{margin-top:12px;border-radius:16px;padding:11px 12px;background:var(--surface);border:1px solid var(--border);}
+  .invite-head{display:flex;align-items:center;justify-content:space-between;}
+  .invite-title{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:600;color:var(--muted);}
+  .invite-title .i{width:12px;height:12px;color:var(--accent);}
+  .invite-badge{font-size:8.5px;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);padding:2px 6px;border-radius:999px;}
+  .invite-content{margin-top:7px;padding:9px 10px;border-radius:11px;background:var(--bg);border:1px solid var(--border);font-size:10.5px;line-height:1.65;color:var(--muted);word-break:break-all;}
+  .invite-content .code{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;color:var(--accent);font-size:10px;}
+  .warn-card{margin-top:12px;padding:11px 12px;border-radius:16px;display:flex;gap:9px;align-items:flex-start;background:linear-gradient(135deg,rgba(95,64,15,.30),rgba(45,36,20,.22));border:1px solid rgba(217,163,74,.22);}
+  .warn-card .i{width:15px;height:15px;color:#e3b25f;flex:none;margin-top:1px;}
+  .warn-card .t{font-size:9.5px;color:#c9b28b;line-height:1.55;}
+  .notice-line{display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--muted);line-height:1.45;padding:8px 2px 0;}
+  .notice-line .i{width:12px;height:12px;flex:none;}
+  .qr-mock{width:170px;height:170px;margin:18px auto 8px;border-radius:18px;padding:10px;background:#f8fbff;position:relative;box-shadow:0 10px 26px rgba(0,0,0,.25);}
+  .qr-mock svg{width:100%;height:100%;display:block;}
+  .qr-mock::after{content:"";position:absolute;left:10px;right:10px;top:52%;height:2px;background:linear-gradient(90deg,transparent,#4b93ff,#7dc0ff,#4b93ff,transparent);box-shadow:0 0 12px 2px rgba(75,147,255,.6);}
+
+  /* cards */
+  .soft-card{border-radius:17px;padding:12px 13px;background:var(--surface);border:1px solid var(--border);margin-top:11px;}
+  .profile-card{position:relative;border-radius:20px;padding:14px 15px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:13px;overflow:hidden;}
+  .profile-card::after{content:"";position:absolute;right:-36px;top:-46px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,var(--accent-soft),transparent 68%);pointer-events:none;}
+  .p-main{flex:1;min-width:0;position:relative;z-index:1;}
+  .p-name{font-size:19px;font-weight:750;display:flex;align-items:center;gap:7px;line-height:1.2;}
+  .verified-chip{display:inline-flex;align-items:center;gap:3px;font-size:8.5px;color:#55d8a8;background:rgba(53,201,151,.12);border:1px solid rgba(53,201,151,.24);padding:2px 6px;border-radius:999px;font-weight:600;white-space:nowrap;}
+  .verified-chip .i{width:9px;height:9px;}
+  .p-device{font-size:10.5px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:5px;}
+  .p-device .i{width:12px;height:12px;color:var(--accent);flex:none;}
+  .p-meta{margin-top:4px;font-size:9px;color:var(--muted2);}
+  .uid-card{border-radius:18px;padding:13px;background:var(--surface);border:1px solid var(--accent-border);margin-top:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.03);}
+  .uid-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .uid-title{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;color:var(--text);letter-spacing:.2px;white-space:nowrap;}
+  .uid-title .i{width:13px;height:13px;color:var(--accent);flex:none;}
+  .uid-title .len{font-size:8.5px;font-weight:500;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);padding:1px 5px;border-radius:999px;margin-left:2px;}
+  .copy-btn{display:flex;align-items:center;gap:4px;height:25px;padding:0 8px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);font-size:9px;font-weight:550;flex:none;}
+  .copy-btn .i{width:11px;height:11px;}
+  .uid-value{margin-top:9px;padding:10px 11px;border-radius:11px;background:var(--bg);border:1px solid var(--border);font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:9px;line-height:1.72;color:var(--accent);letter-spacing:.1px;white-space:pre-wrap;word-break:break-all;}
+  .uid-foot{margin-top:7px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:8.8px;color:var(--muted);}
+  .uid-foot span{display:flex;align-items:center;gap:4px;}
+  .uid-foot .i{width:10px;height:10px;}
+  .uid-foot .ok{color:#58dba9;font-weight:600;}
+  .id-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+  .id-field{border-radius:10px;padding:7px 9px;background:var(--bg);border:1px solid var(--border);min-width:0;}
+  .id-field .k{font-size:8px;color:var(--muted);display:flex;align-items:center;gap:4px;}
+  .id-field .k i{width:4px;height:4px;border-radius:50%;background:var(--accent);display:inline-block;}
+  .id-field .k i.g{background:#35c997;}
+  .id-field .v{font-size:9.6px;font-weight:600;color:var(--text);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .id-field .v.mono{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:8.8px;color:var(--accent);}
+  .rule-row{display:flex;align-items:flex-start;gap:9px;padding:8px 0;border-bottom:1px solid var(--divider);}
+  .rule-row:last-child{border-bottom:none;padding-bottom:2px;}
+  .rule-ico{width:26px;height:26px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);}
+  .rule-ico .i{width:14px;height:14px;}
+  .rule-title{font-size:11px;font-weight:600;color:var(--text);}
+  .rule-sub{font-size:9px;color:var(--muted);line-height:1.45;margin-top:2px;}
+  .rule-sub.mono{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:8.4px;letter-spacing:-.1px;color:var(--accent);}
+  .device-lock{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin-top:10px;}
+  .device-lock .i{width:14px;height:14px;color:var(--accent);flex:none;}
+  .device-lock .dl-title{font-size:9.6px;font-weight:600;color:var(--text);white-space:nowrap;}
+  .device-lock .dl-sub{font-size:8.8px;color:var(--muted);margin-left:auto;white-space:nowrap;}
+  .sec-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .sec-badge{display:inline-flex;align-items:center;gap:4px;height:25px;padding:0 9px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);font-size:9px;font-weight:600;letter-spacing:.15px;}
+  .sec-badge .i{width:10px;height:10px;}
+  .pair-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding:8px 10px;border-radius:11px;background:var(--bg);border:1px solid var(--border);}
+  .pair-code{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:16px;font-weight:700;color:var(--accent);letter-spacing:1.2px;white-space:nowrap;}
+  .pair-meta{font-size:8.5px;color:var(--muted);margin-top:4px;line-height:1.45;}
+  button.device-lock{width:100%;text-align:left;}
+  .section-label{font-size:10px;font-weight:650;color:var(--muted);letter-spacing:.4px;display:flex;align-items:center;justify-content:space-between;margin:12px 2px 7px;}
+  .section-label .auto{font-size:8.5px;font-weight:500;color:#55d8a8;display:flex;align-items:center;gap:4px;}
+  .section-label .auto i{width:5px;height:5px;border-radius:50%;background:#35c997;display:inline-block;}
+  .toggle-card{display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:17px;background:var(--surface);border:1px solid var(--border);}
+  .toggle-ico{width:36px;height:36px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);}
+  .toggle-ico .i{width:19px;height:19px;}
+  .toggle-main{flex:1;min-width:0;}
+  .toggle-title{font-size:14px;font-weight:700;color:var(--text);line-height:1.25;}
+  .toggle-sub{font-size:9.5px;color:var(--muted);margin-top:4px;line-height:1.45;}
+  .switch{width:44px;height:25px;border-radius:14px;background:var(--chip);border:1px solid var(--border);position:relative;flex:none;transition:.18s;}
+  .switch::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.18s;}
+  .switch.on{background:linear-gradient(135deg,#4d94ff,#2f6df2);border-color:transparent;box-shadow:0 4px 12px rgba(37,99,235,.32);}
+  .switch.on::after{left:20px;background:#fff;}
+  .addr-option{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin-bottom:7px;}
+  .addr-option.selected{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-soft);}
+  .radio{width:17px;height:17px;border-radius:50%;border:1.8px solid var(--muted2);flex:none;display:grid;place-items:center;}
+  .addr-option.selected .radio{border-color:var(--accent);}.addr-option.selected .radio::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent);}
+  .ao-main{flex:1;min-width:0;text-align:left;}
+  .ao-addr{font-size:12.5px;font-weight:650;color:var(--text);line-height:1.25;}
+  .ao-sub{font-size:8.8px;color:var(--muted);margin-top:3px;}
+  .ao-tag{font-size:8px;font-weight:600;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);padding:2px 6px;border-radius:999px;white-space:nowrap;}
+  .port-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--border);}
+  .port-label{font-size:11px;font-weight:600;color:var(--muted);flex:none;}
+  .port-input{margin-left:auto;width:112px;height:38px;border-radius:11px;background:var(--bg);border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;}
+  .port-input input{width:100%;text-align:center;background:transparent;border:none;color:var(--text);font-size:14px;font-weight:650;}
+  .address-card{margin-top:12px;border-radius:18px;padding:12px 13px;background:var(--surface);border:1px solid var(--accent-border);}
+  .address-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .address-label{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:650;color:var(--muted);}
+  .address-label .i{width:13px;height:13px;color:var(--accent);}
+  .big-address{margin-top:9px;padding:11px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:17px;font-weight:700;color:var(--accent);letter-spacing:.25px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"DejaVu Sans Mono","Liberation Mono",monospace;}
+  .address-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:8.8px;color:var(--muted);gap:8px;}
+  .live-chip{display:inline-flex;align-items:center;gap:4px;color:#55d8a8;font-weight:600;white-space:nowrap;}
+  .live-chip i{width:5px;height:5px;border-radius:50%;background:#35c997;display:inline-block;}
+  .timeline-item{display:flex;gap:9px;padding-bottom:9px;}
+  .sync-time{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:8.5px;color:var(--accent);width:48px;flex:none;margin-top:2px;white-space:nowrap;}
+  .t-ico{width:24px;height:24px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);}
+  .t-ico .i{width:12px;height:12px;}
+  .t-title{font-size:10.5px;font-weight:600;color:var(--text);line-height:1.35;}
+  .t-sub{font-size:8.8px;color:var(--muted);line-height:1.45;margin-top:2px;}
+  .chat-notice-card{margin-top:10px;padding:10px 12px;border-radius:15px;background:var(--surface);border:1px dashed var(--border);display:flex;gap:9px;align-items:flex-start;}
+  .cn-ico{width:26px;height:26px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);}
+  .cn-ico .i{width:13px;height:13px;}
+  .cn-title{font-size:9.5px;color:var(--text);font-weight:600;line-height:1.45;}
+  .cn-sub{font-size:9px;color:var(--muted);line-height:1.5;margin-top:2px;}
+
+  /* migrate / done */
+  .recover-title{font-size:22px;font-weight:780;line-height:1.25;}
+  .recover-sub{font-size:10.5px;color:var(--muted);line-height:1.55;margin-top:6px;}
+  .step-row{display:flex;align-items:center;gap:6px;margin-top:12px;}
+  .step-item{flex:1;height:4px;border-radius:4px;background:var(--chip);}
+  .step-item.active{background:linear-gradient(90deg,#4b93ff,#6cb0ff);}
+  .step-label{display:flex;justify-content:space-between;font-size:8.5px;color:var(--muted2);margin-top:5px;padding:0 1px;}
+  .step-label b{color:var(--accent);font-weight:600;}
+  .qr-panel{margin-top:12px;border-radius:20px;padding:15px 15px 12px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;}
+  .qr-hint{margin-top:12px;font-size:12.5px;font-weight:650;color:var(--text);display:flex;align-items:center;gap:6px;}
+  .qr-hint .i{width:15px;height:15px;color:var(--accent);}
+  .qr-sub{font-size:9px;color:var(--muted);margin-top:4px;}
+  .mini-steps{margin-top:10px;border-radius:15px;padding:4px 12px;background:var(--surface);border:1px solid var(--border);}
+  .mini-step{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--divider);font-size:9.5px;color:var(--muted);line-height:1.4;}
+  .mini-step:last-child{border-bottom:none;}
+  .mini-step .n{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:8.5px;color:var(--accent);width:16px;flex:none;}
+  .mini-step b{color:var(--text);font-weight:600;}
+  .info-note{margin-top:10px;padding:9px 11px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--accent-border);font-size:9.2px;color:var(--muted);line-height:1.55;display:flex;gap:8px;}
+  .info-note .i{width:13px;height:13px;flex:none;color:var(--accent);margin-top:1px;}
+  .done-hero{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:6px;}
+  .success-ring{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,rgba(85,225,175,.30),rgba(20,120,90,.18));border:1px solid rgba(83,220,170,.38);box-shadow:0 0 0 9px rgba(53,201,151,.06),0 0 35px rgba(53,201,151,.18);}
+  .success-ring .i{width:44px;height:44px;color:#5be3b2;}
+  .done-title{font-size:23px;font-weight:780;margin-top:17px;letter-spacing:.2px;}
+  .done-sub{font-size:10.8px;color:var(--muted);margin-top:6px;line-height:1.5;}
+  .match-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(53,201,151,.12);border:1px solid rgba(53,201,151,.26);color:#58dba9;font-size:8.5px;font-weight:600;white-space:nowrap;}
+  .match-chip .i{width:9px;height:9px;}
+  .up-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--divider);}
+  .up-row:last-child{border-bottom:none;}
+  .up-ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent);}
+  .up-ico.green{background:rgba(53,201,151,.11);color:#55d8a8;}
+  .up-ico.amber{background:rgba(217,163,74,.12);color:#e3b25f;}
+  .up-ico .i{width:14px;height:14px;}
+  .up-main{flex:1;min-width:0;}
+  .up-title{font-size:10.8px;font-weight:600;color:var(--text);}
+  .up-sub{font-size:9px;color:var(--muted);margin-top:2px;line-height:1.4;}
+  .up-state{font-size:8.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:rgba(53,201,151,.10);color:#55d8a8;border:1px solid rgba(53,201,151,.20);white-space:nowrap;}
+  .up-state.wait{background:rgba(217,163,74,.10);color:#e1b165;border-color:rgba(217,163,74,.22);}
+
+  #toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,18px);z-index:999;background:rgba(15,27,48,.96);border:1px solid rgba(110,150,235,.35);color:#eaf3ff;font-size:12px;padding:10px 16px;border-radius:999px;box-shadow:0 14px 36px rgba(0,0,0,.36);opacity:0;pointer-events:none;transition:.22s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;}
+  #toast.show{opacity:1;transform:translate(-50%,0);}
+
+  @media (max-width:760px){
+    .desk{display:block;padding:0;min-height:100dvh;}
+    .side,.caption{display:none;}
+    .device-wrap{width:100%;height:100dvh;}
+    .device{width:100%;height:100%;padding:0;border-radius:0;background:transparent;box-shadow:none;}
+    .device::before,.device::after{display:none;}
+    .app{width:100%;height:100%;border-radius:0;box-shadow:none;max-width:none;}
+    .homebar{bottom:6px;}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24" fill="none"><path d="M5 6.5h14M5 17.5h14M8 6.5v11M16 6.5v11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5L8 12l6.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="19" cy="12" r="1.85"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.7" stroke="currentColor" stroke-width="2"/><path d="M16.2 16.2L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none"><path d="M7 9.5l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-contact" viewBox="0 0 24 24" fill="none"><circle cx="10" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 19c.7-3.5 3-5.3 6.2-5.3 1 0 1.9.2 2.7.6M17.5 14v6M14.5 17h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M4.8 20c.8-3.8 3.6-6 7.2-6s6.4 2.2 7.2 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="11" r="2" stroke="currentColor" stroke-width="1.6"/><path d="M13 10h4.5M13 13.2h3M5.5 16.2h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.3-3.6-8.5s1.2-6.1 3.6-8.5z" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none"><rect x="7" y="3" width="10" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M10 18h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z" fill="currentColor"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V6.5A1.5 1.5 0 016.5 5H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 2.6v5.8c0 4.4-2.7 7.7-7 9.6-4.3-1.9-7-5.2-7-9.6V5.6L12 3z" stroke="currentColor" stroke-width="1.8"/><path d="M8.6 12.2l2.2 2.2 4.6-4.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7.5a4 4 0 018 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-device" viewBox="0 0 24 24" fill="none"><rect x="4" y="6" width="16" height="12" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 18v2M16 18v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none"><path d="M4 11.5L20 4l-7 16-3-6.5L4 11.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 10-2.3 5.7M20 5v4.5h-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none"><path d="M12 4l8.5 15h-17L12 4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.6v.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24" fill="none"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7 12h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24" fill="none"><path d="M4 5.5h16v12H9l-5 3.5v-15.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3 19c.6-3.1 2.8-4.8 6-4.8s5.4 1.7 6 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.2 6.3a2.8 2.8 0 010 5.4M17.2 14.8c2 .5 3.3 1.9 3.8 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-more-menu" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><circle cx="8.2" cy="12" r="1.15" fill="currentColor"/><circle cx="12" cy="12" r="1.15" fill="currentColor"/><circle cx="15.8" cy="12" r="1.15" fill="currentColor"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="10" r="1.5" fill="currentColor"/><path d="M4.5 17l4.8-4.6 3.4 3.2 2.4-2.1 4.4 3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="desk">
+  <aside class="side">
+    <div class="side-brand">
+      <div class="logo"><svg class="i"><use href="#i-logo"/></svg></div>
+      <div><div class="side-title">My Chat</div><div class="side-sub">ZERO-SERVER EDITION · DESIGN BLUEPRINT</div></div>
+    </div>
+    <div class="side-note"><b>这是第一版网页设计蓝图。</b><br>只演示界面和页面流转，没有真实联网、加密、短信、二维码扫描或数据保存功能。所有内容都是静态演示数据。</div>
+    <div class="side-label">页面导航</div>
+    <div class="side-grid">
+      <button class="side-btn" data-side="home"><svg class="i"><use href="#i-message"/></svg>首页</button>
+      <button class="side-btn" data-side="chat"><svg class="i"><use href="#i-message"/></svg>聊天 · 未直连</button>
+      <button class="side-btn" data-side="add"><svg class="i"><use href="#i-plus"/></svg>添加好友</button>
+      <button class="side-btn" data-side="identity"><svg class="i"><use href="#i-card"/></svg>我的身份证</button>
+      <button class="side-btn" data-side="network"><svg class="i"><use href="#i-globe"/></svg>直连与网络</button>
+      <button class="side-btn" data-side="contact"><svg class="i"><use href="#i-user"/></svg>联系人身份证</button>
+      <button class="side-btn" data-side="migrate"><svg class="i"><use href="#i-device"/></svg>新设备迁移</button>
+      <button class="side-btn" data-side="onboarding"><svg class="i"><use href="#i-spark"/></svg>首次启动</button>
+    </div>
+    <div class="side-label">已落实的设计点</div>
+    <div class="side-note" style="margin-bottom:0;font-size:11px;">三点菜单 · 深浅色 · 超长 UID 身份证 · SEC 网络传输协议（IP/UID/配对码）· 公网 IP:端口开放 · 单设备 · 换机不传聊天记录 · 好友端 IP/电话自动更新 · 未建立 SEC 通道本机待发</div>
+    <div class="side-foot">My Chat 设计阶段产物 · v0.1 网页蓝图<br>移动端打开会自动全屏适配。</div>
+  </aside>
+
+  <div class="device-wrap">
+    <div class="device">
+      <div class="app" id="app" data-theme="dark"></div>
+    </div>
+    <div class="caption">静态蓝图 · 点击页面元素可体验交互流转</div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  const LONG_UID = `MCID3.7K2M9QXA4V8R2T6P9H3N5C7W2D6F8J4L6B9X3Z
+5Q8M2K7W4V5T9R3N6P2C8H4J7L7Q5W9K3M4V9R2T6P9H
+3N5C7W2D6F8J4L7Q5W9K3M4V9R2T6P9H3N5C7W2D6F8J4L...`;
+
+  const contacts = [
+    {id:'alex', name:'Alex', av:'av-blue', txt:'A', status:'direct', statusText:'SEC 直连', time:'11:28:36', preview:'好，我输入你的公网 IP', unread:true, ip:'203.0.113.5:28443', phone:'+86 138 **** 8000', root:'7K2M-9QXA-4V8R-2T6P', device:'iQOO 13 · Android 15', caps:'6 项 · 大文件直传'},
+    {id:'mom', name:'妈妈', av:'av-teal', txt:'妈', status:'direct', statusText:'SEC 直连', time:'10:52:31', preview:'今晚回家吃饭吗？', unread:false, ip:'192.168.1.6:28443', phone:'+86 139 **** 6120', root:'8H4J-7L7Q-5W9K-3M4V', device:'vivo X90 · Android 15', caps:'4 项 · 局域网'},
+    {id:'lin', name:'林小北', av:'av-indigo', txt:'林', status:'wait', statusText:'待连接', time:'昨天', preview:'二维码已发你，扫一下就能连', unread:false, ip:'203.0.113.9:28443', phone:'+86 137 **** 3318', root:'4V9R-2T6P-9H3N-5C7W', device:'小米 15 · Android 16', caps:'5 项 · IPv6'},
+    {id:'dev', name:'设备 7K2M-9QXA', av:'av-slate', txt:'', icon:'i-device', status:'off', statusText:'离线', time:'12月24日', preview:'SEC 握手已接受 · 安全码已核对', unread:false, ip:'203.0.113.20:28443', phone:'未提供', root:'9H3N-5C7W-2D6F-8J4L', device:'未知设备', caps:'2 项'},
+    {id:'jie', name:'阿杰', av:'av-amber', txt:'杰', status:'off', statusText:'离线', time:'12月23日', preview:'文件已加密直传', unread:false, ip:'198.51.100.7:28443', phone:'+86 136 **** 7781', root:'2D6F-8J4L-6B9X-3Z5Q', device:'OnePlus 13 · Android 15', caps:'5 项'},
+    {id:'zhou', name:'小周', av:'av-rose', txt:'周', status:'off', statusText:'离线', time:'12月22日', preview:'下次换地址了发我一下', unread:false, ip:'待更新', phone:'+86 135 **** 0926', root:'6B9X-3Z5Q-8M2K-7W4V', device:'vivo X200 · Android 15', caps:'4 项'},
+    {id:'wang', name:'王老师', av:'av-slate', txt:'王', status:'off', statusText:'离线', time:'12月21日', preview:'地址更新了，晚上再连', unread:false, ip:'192.168.1.12:28443', phone:'+86 138 **** 4456', root:'8M2K-7W4V-5T9R-3N6P', device:'荣耀 Magic 7 · Android 15', caps:'4 项'}
+  ];
+
+  const state = {
+    theme:'dark', screen:'home', prev:'home', menu:false, menuMore:false, picker:false, sheetFilter:false, chatBg:'black', customBg:'', bgReturn:'home',
+    myName:'Alex', myAvatar:'av-blue', myDevice:'vivo X200s · Android 15', myUidVersion:'v3',
+    allowDirect:true, selectedAddr:0, port:'28443', addTab:'phone', addAddress:'203.0.113.5:28443', composeTarget:'203.0.113.77', myPairCode:'AX9K-2C4D', peerPairCode:'9F2C-7QXA',
+    activeChat:'alex', contactId:'alex', filter:'all', query:'', onboardAvatar:'av-blue', onboardTheme:'dark',
+    connected:{alex:true, mom:true, lin:false, dev:false, jie:false, zhou:false, wang:false},
+    messages:{
+      alex:[
+        {from:'them', text:'今晚能聊吗？', time:'21:04:08'},
+        {from:'me', text:'可以，我开 SEC 直连，把地址发你', time:'21:05:12'},
+        {from:'me', text:'我到了，地址是 203.0.113.5:28443', time:'21:05:40'},
+        {from:'them', text:'连上了，可以发消息。', time:'21:06:02'}
+      ],
+      lin:[
+        {from:'them', text:'我先发二维码给你，扫一下就能连。', time:'昨天 18:12:07'},
+        {from:'me', text:'这里信号不好，等我连上 Wi-Fi。', time:'昨天 18:14:22', note:'等待 SEC 握手 · 连上后自动发送'}
+      ],
+      mom:[{from:'them', text:'今晚回家吃饭吗？', time:'10:52:31'}]
+    }
+  };
+
+  const app = document.getElementById('app');
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.classList.remove('show'), 1900); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function icon(name, cls=''){ return `<svg class="i ${cls}" aria-hidden="true"><use href="#${name}"/></svg>`; }
+  const addresses = [
+    {ip:'203.0.113.5', sub:'公网 IPv4 · 当前 Wi-Fi · 可手动填写', tag:'当前使用'},
+    {ip:'240e:3b0:9f2::5', sub:'公网 IPv6 · 运营商分配', tag:'IPv6'},
+    {ip:'192.168.1.8', sub:'局域网 · 仅同一 Wi-Fi 可连接', tag:'局域网'}
+  ];
+  function fullAddress(){ const a = addresses[state.selectedAddr]; return a.ip.includes(':') ? `[${a.ip}]:${state.port}` : `${a.ip}:${state.port}`; }
+  function currentContact(){ return contacts.find(c => c.id === (state.screen === 'chat' ? state.activeChat : state.contactId)) || contacts[0]; }
+  const CHAT_BGS = [
+    {id:'black', name:'纯黑', css:'#070a0f', thumb:'#070a0f'},
+    {id:'deep', name:'深蓝', css:'linear-gradient(165deg,#081326 0%,#0e2a55 52%,#07101f 100%)', thumb:'linear-gradient(135deg,#0b1730,#15407a)'},
+    {id:'aurora', name:'极光', css:'radial-gradient(circle at 18% 12%,rgba(51,128,255,.34),transparent 44%),radial-gradient(circle at 88% 80%,rgba(48,205,170,.22),transparent 46%),#070d18', thumb:'radial-gradient(circle at 28% 25%,#2f6df2,transparent 58%),radial-gradient(circle at 80% 82%,#22b79c,transparent 58%),#070d18'},
+    {id:'grid', name:'细网格', css:'linear-gradient(rgba(110,150,235,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(110,150,235,.075) 1px,transparent 1px),#070a0f', size:'24px 24px,24px 24px,auto', thumb:'linear-gradient(rgba(110,150,235,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(110,150,235,.22) 1px,transparent 1px),#070a0f', thumbSize:'14px 14px,14px 14px,auto'},
+    {id:'dots', name:'点阵', css:'radial-gradient(rgba(120,160,255,.24) 1px,transparent 1.2px),#070a0f', size:'18px 18px,auto', thumb:'radial-gradient(rgba(120,160,255,.46) 1px,transparent 1.2px),#070a0f', thumbSize:'12px 12px,auto'}
+  ];
+  function chatBgStyle(){
+    if(state.chatBg === 'custom' && state.customBg){
+      return `background:linear-gradient(rgba(7,10,15,.48),rgba(7,10,15,.68)), url('${state.customBg}') center/cover no-repeat;`;
+    }
+    const b = CHAT_BGS.find(x => x.id === state.chatBg) || CHAT_BGS[0];
+    return `background:${b.css};${b.size ? `background-size:${b.size};` : ''}`;
+  }
+  function thumbStyle(b){
+    if(b === 'custom') return `background-image:url('${state.customBg}')`;
+    return `background:${b.thumb};${b.thumbSize ? `background-size:${b.thumbSize};` : ''}`;
+  }
+
+  function clockTime(d){
+    const t = d || new Date();
+    const p = n => String(n).padStart(2,'0');
+    return p(t.getHours()) + ':' + p(t.getMinutes()) + ':' + p(t.getSeconds());
+  }
+  function statusBar(){
+    return `<div class="statusbar"><span class="sb-time">${clockTime()}</span><div class="status-icons">
+      <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg>
+      <svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg>
+      <svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg>
+    </div></div>`;
+  }
+  function subHead(title, right='', back=true){
+    return `<div class="sub-head">${back?`<button class="back-btn" data-action="back">${icon('i-back')}</button>`:''}<div class="sub-title">${title}</div>${right?`<div class="head-right">${right}</div>`:''}</div>`;
+  }
+  function appBottom(){ return '<div class="homebar"></div>'; }
+
+  /* ===== views ===== */
+  function viewOnboarding(){
+    const avs = ['av-blue','av-teal','av-indigo','av-amber','av-rose'];
+    return `<div class="view">
+      <div class="onboard-top"><div class="onboard-brand">My Chat · 首次启动</div><button class="skip" data-action="skip">跳过</button></div>
+      <div class="onboard" style="padding-top:0">
+        <h1>设置你的身份</h1>
+        <div class="lead">头像、名称和外观都可以跳过；跳过时使用默认头像、设备名和深色模式。</div>
+        <div class="big-avatar ${state.onboardAvatar}">${icon('i-user')}</div>
+        <div class="avatar-choices">${avs.map(a=>`<button class="av-pick ${a} ${state.onboardAvatar===a?'on':''}" data-action="pick-avatar" data-v="${a}" aria-label="头像颜色"></button>`).join('')}</div>
+        <div class="field">
+          <div class="field-label"><span>显示名称</span><span class="optional">可跳过 · 默认使用设备名</span></div>
+          <div class="input-box focus">${icon('i-user','lead')}<input id="onboardName" data-input="onboardName" value="${esc(state.myName)}" placeholder="vivo X200s"></div>
+        </div>
+        <div class="field">
+          <div class="field-label"><span>外观模式</span><span class="optional">可跳过 · 默认深色</span></div>
+          <div class="theme-grid">
+            ${[['dark','深色','dark'],['light','浅色','light'],['auto','跟随系统','auto']].map(([v,l,c])=>`<button class="theme-opt ${state.onboardTheme===v?'on':''}" data-action="pick-onboard-theme" data-v="${v}"><span class="theme-prev ${c}"></span>${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="onboard-bottom">
+          <button class="primary-btn" data-action="finish-onboard">开始使用 ${icon('i-check')}</button>
+          <button class="ghost-btn" data-action="skip">跳过，使用默认设置</button>
+        </div>
+      </div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewHome(){
+    const q = state.query.trim().toLowerCase();
+    let list = contacts.filter(c => {
+      if(q && !(c.name.toLowerCase().includes(q) || c.preview.toLowerCase().includes(q))) return false;
+      if(state.filter === 'direct' && c.status !== 'direct') return false;
+      if(state.filter === 'wait' && c.status !== 'wait') return false;
+      if(state.filter === 'off' && c.status !== 'off') return false;
+      if(state.filter === 'unread' && !c.unread) return false;
+      return true;
+    });
+    const filterLabels = {all:'全部信息', direct:'仅 SEC 直连', wait:'仅待连接', off:'仅离线', unread:'有未读'};
+    return `<div class="view">
+      ${statusBar()}
+      <div class="home-head"><div class="home-title">My Chat</div><button class="head-btn" data-action="menu" aria-label="更多">${icon('i-dots')}</button></div>
+      <div class="search-wrap"><div class="search-box">${icon('i-search')}<input id="searchInput" data-input="query" value="${esc(state.query)}" placeholder="搜索所有消息"></div></div>
+      <div class="filter-row">
+        <button class="filter-left" data-action="cycle-filter">${filterLabels[state.filter]} ${icon('i-chev')}</button>
+        <button class="contact-filter-btn" data-action="toggle-filter">${icon('i-contact')}筛选联系人</button>
+      </div>
+      ${state.sheetFilter?`<div class="filter-chips">${Object.entries(filterLabels).map(([k,v])=>`<button class="chip-btn ${state.filter===k?'on':''}" data-action="set-filter" data-v="${k}">${v}</button>`).join('')}</div>`:''}
+      <div class="conv-list">
+        ${list.length ? list.map(c=>`<button class="conv-item" data-action="open-chat" data-id="${c.id}">
+          ${c.unread?'<span class="unread-dot"></span>':''}
+          <span class="avatar ${c.av}">${c.icon?icon(c.icon):c.txt}</span>
+          <span class="conv-main"><span class="conv-top"><span class="conv-name">${esc(c.name)}</span></span><span class="conv-preview">${c.status==='direct'?icon('i-lock'):''}${esc(c.preview)}</span></span>
+          <span class="conv-meta"><span class="conv-time">${c.time}</span><span class="conv-status ${c.status}"><span class="sdot"></span>${c.statusText}</span></span>
+        </button>`).join('') : `<div class="empty">没有找到联系人<br>试试其他关键词或筛选条件</div>`}
+      </div>
+      ${state.menu?`<div class="menu-catcher" data-action="close-menu"></div>${menuPopover()}`:''}
+      ${state.picker?pickerSheet():''}
+      ${appBottom()}
+    </div>`;
+  }
+
+  function menuPopover(){
+    if(state.menuMore){
+      return `<div class="popover-menu sub" data-stop="1">
+        <button class="pm-item pm-back" data-action="menu-back"><span class="pm-ico">${icon('i-back')}</span><span class="pm-title">更多</span></button>
+        <button class="pm-item" data-action="go" data-screen="identity"><span class="pm-ico">${icon('i-card')}</span><span>我的身份证</span></button>
+        <button class="pm-item" data-action="go" data-screen="network"><span class="pm-ico">${icon('i-globe')}</span><span>直连与网络</span></button>
+        <button class="pm-item" data-action="go" data-screen="background"><span class="pm-ico">${icon('i-image')}</span><span>聊天背景</span></button>
+        <button class="pm-item" data-action="go" data-screen="sec"><span class="pm-ico">${icon('i-shield')}</span><span>SEC 网络传输协议</span></button>
+        <button class="pm-item" data-action="go" data-screen="migrate"><span class="pm-ico">${icon('i-device')}</span><span>新设备迁移</span></button>
+        <button class="pm-item" data-action="toggle-theme"><span class="pm-ico">${icon('i-spark')}</span><span>切换深色 / 浅色</span></button>
+        <button class="pm-item" data-action="go" data-screen="onboarding"><span class="pm-ico">${icon('i-user')}</span><span>首次启动页</span></button>
+      </div>`;
+    }
+    return `<div class="popover-menu" data-stop="1">
+      <button class="pm-item" data-action="go" data-screen="compose"><span class="pm-ico">${icon('i-message')}</span><span>发送消息</span></button>
+      <button class="pm-item" data-action="go" data-screen="add"><span class="pm-ico">${icon('i-contact')}</span><span>添加好友</span></button>
+      <button class="pm-item" data-action="group-chat"><span class="pm-ico">${icon('i-group')}</span><span>发起群聊</span></button>
+      <button class="pm-item" data-action="menu-more"><span class="pm-ico">${icon('i-more-menu')}</span><span>更多</span></button>
+    </div>`;
+  }
+
+  function pickerSheet(){
+    return `<div class="overlay" data-action="close-picker"><div class="picker-sheet" data-stop="1">
+      <div class="sheet-handle"></div>
+      <div class="picker-title"><span>发送消息 · 选择联系人</span><span>${contacts.length} 位</span></div>
+      ${contacts.map(c=>`<button class="picker-row" data-action="open-chat" data-id="${c.id}">
+        <span class="avatar sm ${c.av}">${c.icon?icon(c.icon):c.txt}</span>
+        <span class="picker-main"><span class="picker-name" style="display:block">${esc(c.name)}</span><span class="picker-sub" style="display:flex">${c.status==='direct'?'<span style="color:#35c997">● SEC 直连</span>':c.status==='wait'?'<span style="color:#d9a34a">● 待连接</span>':'● 离线'} · 点按开始聊天</span></span>
+        <span style="color:var(--muted)">${icon('i-chev')}</span>
+      </button>`).join('')}
+      <button class="close-row" data-action="close-picker">取消</button>
+    </div></div>`;
+  }
+
+  function viewChat(){
+    const c = currentContact();
+    const msgs = state.messages[c.id] || [];
+    const connected = !!state.connected[c.id];
+    return `<div class="view chat-view" style="${chatBgStyle()}">
+      ${statusBar()}
+      <div class="chat-head">
+        <button class="back-btn" data-action="back">${icon('i-back')}</button>
+        <div class="chat-who"><div class="chat-name">${esc(c.name)}</div><div class="chat-sub ${connected?'':'off'}"><span class="dot"></span>${connected?'SEC 通道 · 端到端加密':'未直连 · 消息会保存在本机'}</div></div>
+        <button class="chat-action icon-only" data-action="go" data-screen="background" aria-label="聊天背景">${icon('i-image')}</button>
+        <button class="chat-action" data-action="open-contact" data-id="${c.id}">${icon('i-card')}详情</button>
+      </div>
+      ${!connected?`<div class="status-banner"><div class="banner-ico">${icon('i-warn')}</div><div class="banner-main"><div class="banner-title">未直连 · 消息会保存在本机</div><div class="banner-sub">SEC 握手尝试：局域网 / IPv6 / 公网地址</div></div><button class="retry-btn" data-action="retry">${icon('i-refresh')}重试</button></div>`:''}
+      <div class="chat-body" id="chatBody">
+        <div class="date-pill">今天</div>
+        ${msgs.map(m=>`<div class="msg-row ${m.from==='me'?'out':''}">
+          <div class="msg-col"><div class="bubble ${m.note?'queued':''}">${esc(m.text)}</div><div class="msg-meta ${m.note?'wait':''}">${m.note?icon('i-warn')+esc(m.note):esc(m.time)}</div></div>
+        </div>`).join('')}
+        ${connected?'':`<div class="chat-notice-card" style="margin-top:2px"><div class="cn-ico">${icon('i-warn')}</div><div><div class="cn-title">一直连不上怎么办？</div><div class="cn-sub">01 让对方打开「允许 SEC 直连」并保持在线<br>02 让一方连有公网 IP 或 IPv6 的 Wi-Fi<br>03 双方同一热点 / Wi-Fi 可局域网 SEC 直连</div></div></div>`}
+      </div>
+      <div class="composer-zone"><div class="composer">
+        <button class="round-btn" data-action="go" data-screen="add">${icon('i-plus')}</button>
+        <input id="msgInput" placeholder="输入消息…" data-input="msgInput">
+        <button class="round-btn send" data-action="send-msg">${icon('i-send')}</button>
+      </div></div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewBackground(){
+    const curName = state.chatBg === 'custom' ? '我的图片' : ((CHAT_BGS.find(b => b.id === state.chatBg) || CHAT_BGS[0]).name);
+    return `<div class="view">
+      ${statusBar()}
+      ${subHead('聊天背景','仅本机')}
+      <div class="scroll" style="padding:2px 18px 22px">
+        <div class="bg-preview" style="${chatBgStyle()}">
+          <div class="bg-demo pill">今天 · SEC 通道已建立</div>
+          <div class="bg-demo">今晚能聊吗？</div>
+          <div class="bg-demo out">可以，我开 SEC 直连</div>
+        </div>
+        <div class="hint" style="text-align:center;margin-top:8px">预览 · 当前背景：${esc(curName)}</div>
+        <div class="section-label">预设背景<span class="auto"><i></i>点按即时生效</span></div>
+        <div class="bg-grid">
+          ${CHAT_BGS.map(b=>`<button class="bg-opt ${state.chatBg===b.id?'on':''}" data-action="pick-bg" data-id="${b.id}"><span class="bg-thumb" style="${thumbStyle(b)}"></span><span>${b.name}</span></button>`).join('')}
+          ${state.customBg?`<button class="bg-opt ${state.chatBg==='custom'?'on':''}" data-action="pick-bg" data-id="custom"><span class="bg-thumb" style="${thumbStyle('custom')}"></span><span>我的图片</span></button>`:''}
+        </div>
+        <input type="file" id="bgFile" accept="image/*" style="display:none">
+        <label class="upload-card" for="bgFile">
+          <span class="up-ico">${icon('i-image')}</span>
+          <span class="up-main"><span class="up-title">从相册选择图片</span><span class="up-sub">仅本机预览，不上传、不联网</span></span>
+          <span class="chev">›</span>
+        </label>
+        <div class="info-note" style="margin-top:10px">${icon('i-lock')}聊天背景只保存在当前本机；静态蓝图刷新页面后会恢复默认。自定义图片会自动加一层压暗遮罩，保证气泡文字清晰。</div>
+        <div class="bottom-zone">
+          <button class="primary-btn" data-action="bg-done">${icon('i-check')}完成</button>
+          <button class="ghost-btn" data-action="pick-bg" data-id="black">${icon('i-refresh')}恢复默认纯黑</button>
+        </div>
+      </div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewCompose(){
+    const myAddr = fullAddress();
+    return `<div class="view">
+      ${statusBar()}
+      ${subHead('发送消息','帮助')}
+      <div class="scroll" style="padding:2px 18px 22px;display:flex;flex-direction:column">
+        <div class="add-intro"><div class="intro-icon">${icon('i-shield')}</div><div><div class="intro-title">SEC 直连 · IP → IP 发送</div><div class="intro-sub">IP、UID、配对码先完成 SEC 握手，再建立端到端加密通道发送消息。</div></div></div>
+        <div class="flow-card">
+          <div class="flow-label"><span>本机地址 · 已开放</span><span style="color:#55d8a8">SEC 监听</span></div>
+          <div class="flow-ip">${esc(myAddr)}</div>
+          <div class="flow-link"><span>${icon('i-refresh')}SEC 握手 · 交换 IP / UID / 配对码</span></div>
+          <div class="flow-label"><span>对方 IP / IP:端口</span><span>默认端口 28443</span></div>
+          <div class="input-box focus">${icon('i-globe','lead')}<input id="composeTarget" data-input="composeTarget" value="${esc(state.composeTarget)}" placeholder="203.0.113.77 或 203.0.113.77:28443"><button class="clear" data-action="clear-compose">${icon('i-close')}</button></div>
+          <div class="hint">示例：203.0.113.77 或 203.0.113.77:28443；IPv6 写 [240e:3b0:9f2::5]:28443</div>
+          <div class="flow-label" style="margin-top:12px"><span>对方配对码 · 首次握手</span><span>一次性 · 60 秒过期</span></div>
+          <div class="input-box">${icon('i-lock','lead')}<input id="peerPairCode" data-input="peerPairCode" value="${esc(state.peerPairCode)}" placeholder="如 9F2C-7QXA" maxlength="12"></div>
+          <div class="hint">对方在「SEC 网络传输协议」页查看本机配对码；已添加好友可直接复用已保存的会话密钥。</div>
+        </div>
+        <button class="device-lock" style="margin-top:10px" data-action="go" data-screen="sec">${icon('i-shield')}<span class="dl-title">SEC v1 · 本机配对码</span><span class="dl-sub">${esc(state.myPairCode)} · 查看协议 ›</span></button>
+        <div class="info-note" style="margin-top:10px">${icon('i-shield')}SEC 握手只连接你填写的地址；对方需开启「允许 SEC 直连」。配对码核对通过后交换临时密钥，头像和名称只作辅助辨认。</div>
+        <div class="warn-card" style="margin-top:10px">${icon('i-warn')}<div class="t">零服务器没有中继：如果对方在运营商 CGNAT 后面或端口未转发，SEC 握手会失败并显示“未直连”，消息只保存在本机等待重试。</div></div>
+        <div class="bottom-zone">
+          <button class="primary-btn" data-action="start-ip-chat">${icon('i-shield')}SEC 握手并发送消息</button>
+          <button class="ghost-btn" data-action="open-picker">${icon('i-contact')}从联系人选择</button>
+        </div>
+      </div>
+      ${state.picker?pickerSheet():''}
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewSec(){
+    const rootId = '7K2M-9QXA-4V8R-2T6P';
+    return `<div class="view">
+      ${statusBar()}
+      ${subHead('SEC 网络传输协议','SEC v1')}
+      <div class="scroll" style="padding:2px 16px 22px">
+        <div class="profile-card" style="align-items:flex-start">
+          <div class="avatar lg av-blue">${icon('i-shield')}</div>
+          <div class="p-main">
+            <div class="p-name">SEC <span class="verified-chip">${icon('i-check')}设计蓝图</span></div>
+            <div class="p-device">${icon('i-shield')}SEC v1 · 零服务器端到端加密网络传输</div>
+            <div class="p-meta">仅完成握手的两个设备持有会话密钥；当前为静态示意，未实现真实加密。</div>
+          </div>
+        </div>
+        <div class="sec-badges">
+          <span class="sec-badge">${icon('i-lock')}X25519 密钥交换</span>
+          <span class="sec-badge">${icon('i-shield')}Ed25519 身份签名</span>
+          <span class="sec-badge">${icon('i-spark')}AES-256-GCM 加密帧</span>
+          <span class="sec-badge">${icon('i-refresh')}防重放序号</span>
+        </div>
+        <div class="soft-card">
+          <div class="section-label" style="margin:0 0 4px">握手三要素<span class="auto"><i></i>缺一不可</span></div>
+          <div class="rule-row"><div class="rule-ico">${icon('i-globe')}</div><div style="min-width:0;flex:1"><div class="rule-title">IP 地址 · 找到设备</div><div class="rule-sub mono">${esc(fullAddress())} · ${state.allowDirect?'已开放 SEC 监听':'已关闭监听'}</div></div></div>
+          <div class="rule-row"><div class="rule-ico">${icon('i-card')}</div><div style="min-width:0;flex:1"><div class="rule-title">UID · 证明身份</div><div class="rule-sub mono">${rootId} · Ed25519 签名有效</div></div></div>
+          <div class="rule-row" style="display:block"><div style="display:flex;align-items:center;gap:9px"><div class="rule-ico">${icon('i-lock')}</div><div><div class="rule-title">配对码 · 确认这次握手</div><div class="rule-sub">一次性有效 · 60 秒后自动过期 · 只能用一次</div></div></div><div class="pair-line"><span class="pair-code" id="myPairCode">${esc(state.myPairCode)}</span><button class="copy-btn" data-action="regen-pair">${icon('i-refresh')}换一个</button></div><div class="pair-meta">把此配对码告诉对方，或让对方扫描你的二维码；不会通过服务器传递。</div></div>
+        </div>
+        <div class="section-label">SEC 网络握手流程<span class="auto"><i></i>本次会话</span></div>
+        <div class="mini-steps" style="margin-top:0">
+          <div class="mini-step"><span class="n">01</span><span><b>HELLO</b> · 发送 IP:端口、UID 与随机数</span></div>
+          <div class="mini-step"><span class="n">02</span><span><b>PAIR</b> · 核对一次性配对码，60 秒过期</span></div>
+          <div class="mini-step"><span class="n">03</span><span><b>KEY</b> · X25519 交换临时密钥，派生会话密钥</span></div>
+          <div class="mini-step"><span class="n">04</span><span><b>SECURE</b> · 加密帧传输：防重放序号 + 消息认证</span></div>
+        </div>
+        <div class="soft-card" style="padding:4px 13px;margin-top:12px">
+          <div class="section-label" style="margin:0 0 2px">网络传输层<span class="auto"><i></i>端口 ${esc(state.port)}</span></div>
+          <div class="up-row"><div class="up-ico">${icon('i-globe')}</div><div class="up-main"><div class="up-title">直连传输</div><div class="up-sub">IP:端口点对点 · UDP 低延迟 / TCP 可靠自动选择</div></div><span class="up-state">P2P</span></div>
+          <div class="up-row"><div class="up-ico">${icon('i-lock')}</div><div class="up-main"><div class="up-title">加密数据帧</div><div class="up-sub mono">SEC1 | 类型 | 序号 | Nonce | 密文 | GCM Tag</div></div><span class="up-state">AES-256</span></div>
+          <div class="up-row"><div class="up-ico">${icon('i-refresh')}</div><div class="up-main"><div class="up-title">会话生命周期</div><div class="up-sub">握手 → 加密收发 → 心跳保活 → 断开即擦除密钥</div></div><span class="up-state">自动</span></div>
+          <div class="up-row"><div class="up-ico green">${icon('i-shield')}</div><div class="up-main"><div class="up-title">单端口多会话</div><div class="up-sub">仅开放 ${esc(state.port)}，每个好友独立密钥与序号</div></div><span class="up-state">隔离</span></div>
+        </div>
+        <div class="soft-card" style="padding:4px 13px">
+          <div class="up-row"><div class="up-ico green">${icon('i-lock')}</div><div class="up-main"><div class="up-title">端到端加密</div><div class="up-sub">只有两端持有会话密钥，中间节点无法解密</div></div><span class="up-state">SEC v1</span></div>
+          <div class="up-row"><div class="up-ico green">${icon('i-refresh')}</div><div class="up-main"><div class="up-title">前向保密</div><div class="up-sub">每次会话使用临时密钥，断开即作废</div></div><span class="up-state">临时密钥</span></div>
+          <div class="up-row"><div class="up-ico">${icon('i-shield')}</div><div class="up-main"><div class="up-title">防重放攻击</div><div class="up-sub">单调递增序号 + 时间窗，重复帧直接丢弃</div></div><span class="up-state">已启用</span></div>
+          <div class="up-row"><div class="up-ico amber">${icon('i-warn')}</div><div class="up-main"><div class="up-title">拒绝陌生握手</div><div class="up-sub">仅接受已添加好友或配对码正确的 SEC 握手</div></div><span class="up-state wait">蓝图</span></div>
+        </div>
+        <div class="info-note">${icon('i-warn')}SEC 是唯一网络传输协议：不提供明文连接、中继或自动降级回退。当前页面只展示协议字段与握手流程，不执行真实加密、签名或网络连接，正式实现需在 C++ 客户端完成。</div>
+        <div class="bottom-zone">
+          <button class="primary-btn" data-action="go" data-screen="compose">${icon('i-send')}用 SEC 通道发送消息</button>
+        </div>
+      </div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewAdd(){
+    const tab = state.addTab;
+    return `<div class="view">
+      ${statusBar()}
+      ${subHead('添加好友','帮助')}
+      <div class="tabs">
+        <button class="tab ${tab==='phone'?'active':''}" data-action="add-tab" data-v="phone">${icon('i-phone')}手机号</button>
+        <button class="tab ${tab==='ip'?'active':''}" data-action="add-tab" data-v="ip">${icon('i-globe')}公网 IP</button>
+        <button class="tab ${tab==='scan'?'active':''}" data-action="add-tab" data-v="scan">${icon('i-scan')}扫码</button>
+      </div>
+      <div class="add-body">
+        ${tab==='phone'?`
+          <div class="add-intro"><div class="intro-icon">${icon('i-phone')}</div><div><div class="intro-title">用手机号邀请好友</div><div class="intro-sub">邀请码包含 SEC 地址与握手材料，调用系统短信发送，不经过任何服务器。</div></div></div>
+          <div class="field"><div class="field-label"><span>手机号</span><span class="optional">含国家区号</span></div><div class="input-box focus">${icon('i-phone','lead')}<input value="+86 138 0013 8000" readonly></div><div class="hint">手机号只保存在本机，用于判断联系人和发送短信邀请。</div></div>
+          <div class="field"><div class="field-label"><span>备注</span><span class="optional">选填</span></div><div class="input-box">${icon('i-user','lead')}<input value="Alex" readonly></div></div>
+          <div class="invite-card"><div class="invite-head"><div class="invite-title">${icon('i-message')}短信邀请内容</div><span class="invite-badge">本机生成 · 24 小时有效</span></div><div class="invite-content">我在用 My Chat，复制这段邀请添加我：<br><span class="code">MC1-7K2M-9QXA-203.0.113.5:28443-AX9K2…</span></div></div>
+          <div class="warn-card">${icon('i-warn')}<div class="t">对方打开邀请后还需通过 SEC 首次握手，核对配对码与安全码，才会标记为已验证联系人。</div></div>
+          <div class="bottom-zone"><button class="primary-btn" data-action="send-invite">${icon('i-message')}发送短信邀请</button><button class="ghost-btn" data-action="copy" data-text="MC1-7K2M-9QXA-203.0.113.5:28443-AX9K2">${icon('i-copy')}复制邀请文本</button></div>
+        `:tab==='ip'?`
+          <div class="add-intro"><div class="intro-icon">${icon('i-globe')}</div><div><div class="intro-title">通过 SEC 公网地址添加</div><div class="intro-sub">支持 IP 或 IP:端口；先完成 SEC 握手（IP + UID + 配对码）再添加。</div></div></div>
+          <div class="field"><div class="field-label"><span>公网 IP / 完整地址</span><span class="optional">IPv4 / IPv6</span></div><div class="input-box focus">${icon('i-globe','lead')}<input id="addAddress" data-input="addAddress" value="${esc(state.addAddress)}"><span class="clear" data-action="clear-address">${icon('i-close')}</span></div><div class="hint">示例：203.0.113.5 或 203.0.113.5:28443；IPv6 写 [240e:3b0:9f2::5]:28443</div></div>
+          <div class="field"><div class="field-label"><span>对方配对码 · 首次握手</span><span class="optional">必须 · 60 秒过期</span></div><div class="input-box">${icon('i-lock','lead')}<input id="addPairCode" value="9F2C-7QXA" readonly></div><div class="hint">SEC 握手必须核对配对码；头像和名称只作辅助辨认。</div></div>
+          <div class="field"><div class="field-label"><span>备注</span><span class="optional">选填</span></div><div class="input-box">${icon('i-user','lead')}<input value="Alex" readonly></div></div>
+          <div class="warn-card">${icon('i-warn')}<div class="t">对方需要已开启 SEC 监听，并已开放你填写的 IP 和端口；SEC 握手失败就保存为待连接，不会假装送达。</div></div>
+          <div class="bottom-zone"><button class="primary-btn" data-action="save-direct">${icon('i-shield')}SEC 握手并直连</button><div class="notice-line">${icon('i-shield')}只向填写的地址发起 SEC 握手，不扫描其他端口</div></div>
+        `:`
+          <div class="add-intro"><div class="intro-icon">${icon('i-scan')}</div><div><div class="intro-title">扫描好友的身份证二维码</div><div class="intro-sub">扫码后自动交换 IP、UID 与配对码，对好友发起 SEC 握手。</div></div></div>
+          <div class="qr-mock"><svg viewBox="0 0 25 25" shape-rendering="crispEdges"><rect width="25" height="25" fill="#f8fbff"/><g fill="#0a1424"><rect x="2" y="2" width="6" height="6"/><rect x="3.5" y="3.5" width="3" height="3" fill="#f8fbff"/><rect x="4.3" y="4.3" width="1.5" height="1.5"/><rect x="17" y="2" width="6" height="6"/><rect x="18.5" y="3.5" width="3" height="3" fill="#f8fbff"/><rect x="19.3" y="4.3" width="1.5" height="1.5"/><rect x="2" y="17" width="6" height="6"/><rect x="3.5" y="18.5" width="3" height="3" fill="#f8fbff"/><rect x="4.3" y="19.3" width="1.5" height="1.5"/><rect x="10" y="3" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="9" y="11" width="1" height="1"/><rect x="11" y="10" width="1" height="1"/><rect x="13" y="11" width="1" height="1"/><rect x="15" y="10" width="1" height="1"/><rect x="17" y="11" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="21" y="11" width="1" height="1"/><rect x="10" y="13" width="1" height="1"/><rect x="12" y="14" width="1" height="1"/><rect x="14" y="13" width="1" height="1"/><rect x="16" y="14" width="1" height="1"/><rect x="18" y="13" width="1" height="1"/><rect x="20" y="14" width="1" height="1"/><rect x="22" y="13" width="1" height="1"/><rect x="10" y="17" width="1" height="1"/><rect x="12" y="18" width="1" height="1"/><rect x="14" y="17" width="1" height="1"/><rect x="16" y="18" width="1" height="1"/><rect x="18" y="17" width="1" height="1"/><rect x="20" y="18" width="1" height="1"/><rect x="22" y="17" width="1" height="1"/><rect x="11" y="21" width="1" height="1"/><rect x="13" y="22" width="1" height="1"/><rect x="15" y="21" width="1" height="1"/><rect x="17" y="22" width="1" height="1"/><rect x="19" y="21" width="1" height="1"/><rect x="21" y="22" width="1" height="1"/></g></svg></div>
+          <div class="qr-sub" style="text-align:center">对准备添加的好友展示此码</div>
+          <div class="bottom-zone"><button class="primary-btn" data-action="simulate-scan">${icon('i-scan')}模拟扫码成功</button><div class="notice-line">${icon('i-shield')}正式版会调用相机扫码，当前为静态蓝图。</div></div>
+        `}
+      </div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewIdentity(){
+    return `<div class="view">
+      ${statusBar()}
+      ${subHead('我的身份证','编辑')}
+      <div class="scroll" style="padding:2px 16px 22px">
+        <div class="profile-card">
+          <div class="avatar lg ${state.myAvatar}">${icon('i-user')}</div>
+          <div class="p-main"><div class="p-name">${esc(state.myName)}<span class="verified-chip">${icon('i-shield')}本机身份</span></div><div class="p-device">${icon('i-phone')}${esc(state.myDevice)}</div><div class="p-meta">上次自动更新：今天 15:42:08</div></div>
+        </div>
+        <div class="uid-card">
+          <div class="uid-head"><div class="uid-title">${icon('i-card')}身份 UID · 身份证<span class="len">${state.myUidVersion} · 328 位</span></div><button class="copy-btn" data-action="copy" data-text="${LONG_UID}">${icon('i-copy')}复制</button></div>
+          <div class="uid-value">${LONG_UID}</div>
+          <div class="id-fields">
+            <div class="id-field"><div class="k"><i></i>身份根 ID · 永久</div><div class="v mono">7K2M-9QXA-4V8R-2T6P</div></div>
+            <div class="id-field"><div class="k"><i></i>持有人名片</div><div class="v">Alex · 头像 A9K2</div></div>
+            <div class="id-field"><div class="k"><i class="g"></i>当前设备</div><div class="v">${esc(state.myDevice)}</div></div>
+            <div class="id-field"><div class="k"><i class="g"></i>公网地址</div><div class="v mono">${esc(fullAddress())}</div></div>
+          </div>
+          <div class="uid-foot"><span>${icon('i-lock')}签发 2026-12-26 · 版本 v3</span><span class="ok">${icon('i-check')}Ed25519 签名有效</span></div>
+        </div>
+        <div class="soft-card">
+          <div class="section-label" style="margin:0 0 4px">身份证如何自动更新<span class="auto"><i></i>下次 SEC 直连生效</span></div>
+          <div class="rule-row"><div class="rule-ico">${icon('i-device')}</div><div><div class="rule-title">换到新设备</div><div class="rule-sub">根身份 ID 不变；两台设备直传身份证，不传聊天记录</div></div></div>
+          <div class="rule-row"><div class="rule-ico">${icon('i-spark')}</div><div><div class="rule-title">新增功能 / 版本升级</div><div class="rule-sub">能力字段自动追加，生成新版本身份证</div></div></div>
+          <div class="rule-row"><div class="rule-ico">${icon('i-refresh')}</div><div><div class="rule-title">对方暂时离线</div><div class="rule-sub">更新先保存在本机，下次 SEC 握手成功时自动发送</div></div></div>
+        </div>
+        <div class="device-lock">${icon('i-lock')}<span class="dl-title">身份私钥 · 仅本机 1 份</span><span class="dl-sub">迁移时搬走并擦除旧机</span></div>
+        <div class="bottom-zone"><button class="primary-btn" data-action="go" data-screen="migrate">${icon('i-qr')}在新设备上更新身份证</button></div>
+      </div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewNetwork(){
+    const addr = fullAddress();
+    return `<div class="view">
+      ${statusBar()}
+      ${subHead('直连与网络','帮助')}
+      <div class="scroll" style="padding:2px 16px 22px">
+        <div class="toggle-card">
+          <div class="toggle-ico">${icon('i-shield')}</div>
+          <div class="toggle-main"><div class="toggle-title">允许 SEC 直连</div><div class="toggle-sub">开启后按选定地址和端口监听 SEC 握手；关闭后不开放任何端口</div></div>
+          <button class="switch ${state.allowDirect?'on':''}" data-action="toggle-direct" aria-label="允许 SEC 直连"></button>
+        </div>
+        <div class="section-label">选择对外公网地址<span class="auto"><i></i>同一时间仅开放 1 个</span></div>
+        ${addresses.map((a,i)=>`<button class="addr-option ${state.selectedAddr===i?'selected':''}" data-action="pick-addr" data-i="${i}"><span class="radio"></span><span class="ao-main"><span class="ao-addr mono" style="display:block">${a.ip}</span><span class="ao-sub" style="display:block">${a.sub}</span></span><span class="ao-tag">${a.tag}</span></button>`).join('')}
+        <div class="port-row"><span class="port-label">开放端口</span><div class="port-input"><input id="portInput" data-input="port" value="${esc(state.port)}" inputmode="numeric" maxlength="5" aria-label="端口"></div></div>
+        <div class="hint">默认 28443 · 范围 1024–65535 · 界面可显示为 x.x.x.x:x</div>
+        <div class="address-card">
+          <div class="address-head"><div class="address-label">${icon('i-globe')}完整 SEC 地址 · 写入新版身份证</div><button class="copy-btn" data-action="copy" data-text="${esc(addr)}">${icon('i-copy')}复制</button></div>
+          <div class="big-address">${esc(addr)}</div>
+          <div class="address-foot"><span class="live-chip"><i></i>${state.allowDirect?'SEC 已开放 · 已签名':'已关闭 · 不监听'}</span><span>好友收到后直接连这个 IP 和端口</span></div>
+        </div>
+        <button class="device-lock" style="margin-top:10px" data-action="go" data-screen="sec">${icon('i-shield')}<span class="dl-title">SEC 网络传输协议 · SEC v1</span><span class="dl-sub">IP / UID / 配对码 ›</span></button>
+        <div class="warn-card">${icon('i-warn')}<div class="t">公网 IP 需要路由器端口转发 / UPnP 到本机，外部才能真正连上；SEC 只接受已添加好友或持有正确配对码的签名握手，陌生地址会被拒绝。</div></div>
+        <div class="bottom-zone"><button class="primary-btn" data-action="save-network">${icon('i-check')}保存并开放此地址</button></div>
+      </div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewContact(){
+    const c = currentContact();
+    return `<div class="view">
+      ${statusBar()}
+      ${subHead('联系人身份证')}
+      <div class="scroll" style="padding:2px 16px 22px">
+        <div class="chat-head" style="padding-left:3px;padding-right:3px">
+          <div class="avatar lg ${c.av}">${c.icon?icon(c.icon):c.txt}</div>
+          <div class="chat-who"><div class="c-name" style="font-size:19px;font-weight:750;display:flex;align-items:center;gap:7px">${esc(c.name)}<span class="verified-chip">${icon('i-shield')}安全码已核对</span></div><div class="chat-sub"><span class="dot"></span>${c.status==='direct'?'SEC 通道 · 端到端加密':'当前未直连'}</div><div class="p-meta">${esc(c.device)} · 身份证 v3 已自动验证</div></div>
+        </div>
+        <div class="uid-card">
+          <div class="uid-head"><div class="uid-title">${icon('i-card')}对方身份证<span class="len">v3 · 328 位</span></div><span class="match-chip">${icon('i-check')}签名有效</span></div>
+          <div class="uid-value">${LONG_UID}</div>
+          <div class="id-fields">
+            <div class="id-field"><div class="k"><i></i>根身份 ID · 未变</div><div class="v mono">${c.root}</div></div>
+            <div class="id-field"><div class="k"><i class="g"></i>当前设备</div><div class="v">${esc(c.device)}</div></div>
+            <div class="id-field"><div class="k"><i class="g"></i>公网 IP:端口</div><div class="v mono">${esc(c.ip)}</div></div>
+            <div class="id-field"><div class="k"><i class="g"></i>电话 · 自动更新</div><div class="v">${esc(c.phone)}</div></div>
+            <div class="id-field"><div class="k"><i class="g"></i>功能能力</div><div class="v">${esc(c.caps)}</div></div>
+            <div class="id-field"><div class="k"><i class="g"></i>签名校验</div><div class="v" style="color:#58dba9">Ed25519 有效 · v3</div></div>
+            <div class="id-field"><div class="k"><i class="g"></i>传输协议</div><div class="v" style="color:#58dba9">SEC v1 · 已握手</div></div>
+            <div class="id-field"><div class="k"><i class="g"></i>会话密钥</div><div class="v">X25519 · 临时</div></div>
+          </div>
+          <div class="uid-foot"><span>${icon('i-lock')}身份证仅含公开信息，不含私钥与手机号</span></div>
+        </div>
+        <div class="soft-card">
+          <div class="section-label" style="margin:0 0 8px">地址与资料变更记录<span class="auto"><i></i>已同步</span></div>
+          <div class="timeline-item"><div class="sync-time">15:42:08</div><div class="t-ico">${icon('i-shield')}</div><div><div class="t-title">SEC 握手完成</div><div class="t-sub">X25519 临时密钥已建立 · AES-256-GCM 加密帧</div></div></div>
+          <div class="timeline-item"><div class="sync-time">15:42:08</div><div class="t-ico">${icon('i-globe')}</div><div><div class="t-title">开放新的 SEC 直连地址</div><div class="t-sub mono">${esc(c.ip)} · 已写入身份证</div></div></div>
+          <div class="timeline-item"><div class="sync-time">15:42:08</div><div class="t-ico">${icon('i-shield')}</div><div><div class="t-title">身份证 v2 → v3</div><div class="t-sub">根身份 ID 未变 · Ed25519 签名有效</div></div></div>
+          <div class="timeline-item" style="padding-bottom:2px"><div class="sync-time">15:42:08</div><div class="t-ico">${icon('i-device')}</div><div><div class="t-title">设备、IP 与电话已更新</div><div class="t-sub">vivo X200s → iQOO 13；电话 ${esc(c.phone)}</div></div></div>
+        </div>
+        <div class="chat-notice-card"><div class="cn-ico">${icon('i-warn')}</div><div><div class="cn-title">聊天页系统提示</div><div class="cn-sub">“对方开放了新的 SEC 直连地址 ${esc(c.ip)}，已同步到本机；根身份未变。”</div></div></div>
+        <div class="bottom-zone"><button class="primary-btn" data-action="open-chat" data-id="${c.id}">${icon('i-message')}发消息</button></div>
+      </div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewMigrate(){
+    return `<div class="view">
+      ${statusBar()}
+      ${subHead('新设备 · 更新身份证','帮助')}
+      <div class="scroll" style="padding:2px 18px 22px;display:flex;flex-direction:column">
+        <div class="recover-title">两台设备直传身份证</div>
+        <div class="recover-sub">零服务器：新旧设备靠近后通过 SEC 直接建立加密通道，只迁移身份与联系人名片，不传聊天记录。</div>
+        <div class="step-row"><div class="step-item active"></div><div class="step-item active"></div><div class="step-item"></div></div>
+        <div class="step-label"><b>签发新证</b><span>同步资料</span><span>完成</span></div>
+        <div class="qr-panel">
+          <div class="qr-mock" style="margin:0"><svg viewBox="0 0 25 25" shape-rendering="crispEdges"><rect width="25" height="25" fill="#f8fbff"/><g fill="#0a1424"><rect x="2" y="2" width="6" height="6"/><rect x="3.5" y="3.5" width="3" height="3" fill="#f8fbff"/><rect x="4.3" y="4.3" width="1.5" height="1.5"/><rect x="17" y="2" width="6" height="6"/><rect x="18.5" y="3.5" width="3" height="3" fill="#f8fbff"/><rect x="19.3" y="4.3" width="1.5" height="1.5"/><rect x="2" y="17" width="6" height="6"/><rect x="3.5" y="18.5" width="3" height="3" fill="#f8fbff"/><rect x="4.3" y="19.3" width="1.5" height="1.5"/><rect x="10" y="3" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="9" y="11" width="1" height="1"/><rect x="11" y="10" width="1" height="1"/><rect x="13" y="11" width="1" height="1"/><rect x="15" y="10" width="1" height="1"/><rect x="17" y="11" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="21" y="11" width="1" height="1"/><rect x="10" y="13" width="1" height="1"/><rect x="12" y="14" width="1" height="1"/><rect x="14" y="13" width="1" height="1"/><rect x="16" y="14" width="1" height="1"/><rect x="18" y="13" width="1" height="1"/><rect x="20" y="14" width="1" height="1"/><rect x="22" y="13" width="1" height="1"/><rect x="10" y="17" width="1" height="1"/><rect x="12" y="18" width="1" height="1"/><rect x="14" y="17" width="1" height="1"/><rect x="16" y="18" width="1" height="1"/><rect x="18" y="17" width="1" height="1"/><rect x="20" y="18" width="1" height="1"/><rect x="22" y="17" width="1" height="1"/><rect x="11" y="21" width="1" height="1"/><rect x="13" y="22" width="1" height="1"/><rect x="15" y="21" width="1" height="1"/><rect x="17" y="22" width="1" height="1"/><rect x="19" y="21" width="1" height="1"/><rect x="21" y="22" width="1" height="1"/></g></svg></div>
+          <div class="qr-hint">${icon('i-qr')}用旧设备扫描此码</div>
+          <div class="qr-sub">二维码 5 分钟内有效 · 仅本地可见 · 不上传服务器</div>
+        </div>
+        <button class="ghost-btn" style="margin-top:10px" data-action="toast" data-text="静态蓝图：粘贴迁移包入口">${icon('i-copy')}粘贴身份证迁移包或导入文件</button>
+        <div class="mini-steps">
+          <div class="mini-step"><span class="n">01</span><span>旧设备确认：用根身份<b>签名新版身份证</b>，两台设备通过 SEC 直传</span></div>
+          <div class="mini-step"><span class="n">02</span><span>新设备校验：<b>签名有效</b>且根身份 ID 未变</span></div>
+          <div class="mini-step"><span class="n">03</span><span>仅同步联系人名片；<b>聊天记录、文件、本机缓存不迁移</b></span></div>
+        </div>
+        <div class="info-note">${icon('i-shield')}迁移完成后旧机私钥已擦除，不能再用同一 UID 签名；新设备从空白会话开始，旧设备聊天记录保留。</div>
+        <div class="bottom-zone"><button class="primary-btn" data-action="simulate-migrate">${icon('i-refresh')}等待旧设备确认传输…</button><button class="ghost-btn" data-action="go" data-screen="onboarding">没有旧设备？改为新建身份</button></div>
+      </div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  function viewDone(){
+    return `<div class="view">
+      ${statusBar()}
+      ${subHead('身份证已更新')}
+      <div class="scroll" style="padding:6px 18px 22px;display:flex;flex-direction:column">
+        <div class="done-hero"><div class="success-ring">${icon('i-check')}</div><div class="done-title">身份证已自动更新</div><div class="done-sub">旧设备已签发新版本，本机校验通过<br>旧机私钥已擦除 · 聊天记录未迁移</div></div>
+        <div class="uid-card">
+          <div class="uid-head"><div class="uid-title">${icon('i-card')}永久身份根 ID</div><span class="match-chip">${icon('i-check')}未变化</span></div>
+          <div class="uid-value" style="white-space:pre">ROOT  7K2M-9QXA-4V8R-2T6P-9H3N
+CARD  v2 → v3 · 字段已更新 · 签名有效</div>
+        </div>
+        <div class="soft-card" style="padding:2px 13px">
+          <div class="up-row"><div class="up-ico">${icon('i-card')}</div><div class="up-main"><div class="up-title">身份证版本</div><div class="up-sub">v2 → v3 · 根身份 ID 不变 · 重新签名</div></div><span class="up-state">已签发</span></div>
+          <div class="up-row"><div class="up-ico">${icon('i-device')}</div><div class="up-main"><div class="up-title">设备字段</div><div class="up-sub">vivo X200s → iQOO 13 · Android 15</div></div><span class="up-state">已更新</span></div>
+          <div class="up-row"><div class="up-ico">${icon('i-spark')}</div><div class="up-main"><div class="up-title">功能字段</div><div class="up-sub">新增大文件直传 · 离线队列 v2</div></div><span class="up-state">已更新</span></div>
+          <div class="up-row"><div class="up-ico amber">${icon('i-globe')}</div><div class="up-main"><div class="up-title">好友端资料</div><div class="up-sub">逐个向好友 IP 发起 SEC 直连 · 12 位待直连</div></div><span class="up-state wait">待直连</span></div>
+        </div>
+        <div class="info-note">${icon('i-warn')}旧机私钥已擦除，同一身份仅 1 份。好友下次 SEC 直连时，新设备按联系人里的 IP 直接发送新身份证、公网 IP 和电话。</div>
+        <div class="bottom-zone"><button class="primary-btn" data-action="finish-migrate">进入 My Chat</button></div>
+      </div>
+      ${appBottom()}
+    </div>`;
+  }
+
+  const views = {onboarding:viewOnboarding, home:viewHome, chat:viewChat, background:viewBackground, compose:viewCompose, sec:viewSec, add:viewAdd, identity:viewIdentity, network:viewNetwork, contact:viewContact, migrate:viewMigrate, done:viewDone};
+
+  function render(){
+    const active = document.activeElement;
+    const activeId = active && active.id ? active.id : null;
+    const selStart = active && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+    app.dataset.theme = state.theme === 'light' ? 'light' : 'dark';
+    app.innerHTML = (views[state.screen] || viewHome)();
+    if(activeId){
+      const el = document.getElementById(activeId);
+      if(el){ el.focus(); if(selStart !== null && typeof el.setSelectionRange === 'function'){ try{ el.setSelectionRange(selStart, selStart); }catch(e){} } }
+    }
+    if(state.screen === 'chat'){ const body = document.getElementById('chatBody'); if(body) body.scrollTop = body.scrollHeight; }
+  }
+
+  function go(screen, prevOverride){
+    if(screen === 'background'){ state.bgReturn = state.screen === 'background' ? state.bgReturn : state.screen; }
+    else if(screen !== state.screen) state.prev = prevOverride || state.screen;
+    state.screen = screen; state.menu = false; state.menuMore = false; state.picker = false; state.sheetFilter = false;
+    render();
+  }
+
+  function sendMessage(){
+    const input = document.getElementById('msgInput');
+    const text = input ? input.value.trim() : '';
+    if(!text){ toast('输入一条消息（蓝图演示）'); return; }
+    const id = state.activeChat;
+    const c = contacts.find(x=>x.id===id);
+    const connected = !!state.connected[id];
+    const time = clockTime();
+    const msg = {from:'me', text, time};
+    if(!connected){ msg.note = '等待 SEC 握手 · 连上后自动发送'; }
+    if(!state.messages[id]) state.messages[id] = [];
+    state.messages[id].push(msg);
+    if(c){ c.preview = text; c.time = time; if(connected){ c.status='direct'; c.statusText='SEC 直连'; } }
+    state._clearMsg = true;
+    render();
+    toast(connected ? '已通过 SEC 加密通道发送（蓝图演示）' : '未建立 SEC 通道，已存入本机待发（蓝图演示）');
+  }
+
+  function retryConnection(){
+    const id = state.activeChat;
+    state.connected[id] = true;
+    const c = contacts.find(x=>x.id===id);
+    if(c){ c.status='direct'; c.statusText='SEC 直连'; }
+    (state.messages[id]||[]).forEach(m=>{ if(m.note) delete m.note; });
+    render();
+    toast('SEC 握手完成，待发消息自动发送（蓝图演示）');
+  }
+
+  app.addEventListener('click', (e)=>{
+    const stop = e.target.closest('[data-stop]');
+    if(stop) e.stopPropagation();
+    const el = e.target.closest('[data-action]');
+    if(!el) return;
+    const act = el.dataset.action;
+    if(act === 'back'){ state.screen = state.screen === 'contact' ? 'chat' : (state.screen === 'background' ? (state.bgReturn || 'home') : (state.prev || 'home')); state.menu=false; state.menuMore=false; render(); return; }
+    if(act === 'menu'){ state.menu = !state.menu; state.menuMore = false; state.picker = false; render(); return; }
+    if(act === 'close-menu'){ state.menu = false; state.menuMore = false; render(); return; }
+    if(act === 'menu-more'){ state.menuMore = true; render(); return; }
+    if(act === 'menu-back'){ state.menuMore = false; render(); return; }
+    if(act === 'open-picker'){ state.menu = false; state.menuMore = false; state.picker = true; render(); return; }
+    if(act === 'close-picker'){ state.picker = false; render(); return; }
+    if(act === 'group-chat'){ state.menu = false; state.menuMore = false; render(); toast('群聊功能暂未开放（当前为零服务器一对一蓝图）'); return; }
+    if(act === 'go'){ go(el.dataset.screen); return; }
+    if(act === 'toggle-theme'){ state.theme = state.theme==='dark'?'light':'dark'; state.menu=false; state.menuMore=false; render(); return; }
+    if(act === 'skip'){ state.screen='home'; state.prev='home'; render(); return; }
+    if(act === 'pick-avatar'){ state.onboardAvatar = el.dataset.v; render(); return; }
+    if(act === 'pick-onboard-theme'){ state.onboardTheme = el.dataset.v; state.theme = el.dataset.v==='light'?'light':el.dataset.v==='dark'?'dark':state.theme; render(); return; }
+    if(act === 'finish-onboard'){ const inp=document.getElementById('onboardName'); state.myName = (inp && inp.value.trim()) || 'vivo X200s'; state.myAvatar = state.onboardAvatar; state.theme = state.onboardTheme==='light'?'light':state.onboardTheme==='dark'?'dark':state.theme; state.screen='home'; state.prev='home'; render(); toast('已按所选设置进入 My Chat（蓝图演示）'); return; }
+    if(act === 'cycle-filter'){ const order=['all','direct','wait','off','unread']; state.filter = order[(order.indexOf(state.filter)+1)%order.length]; render(); return; }
+    if(act === 'toggle-filter'){ state.sheetFilter = !state.sheetFilter; render(); return; }
+    if(act === 'set-filter'){ state.filter = el.dataset.v; state.sheetFilter = false; render(); return; }
+    if(act === 'open-chat'){ state.activeChat = el.dataset.id; state.contactId = el.dataset.id; const c=contacts.find(x=>x.id===el.dataset.id); if(c) c.unread=false; go('chat','home'); return; }
+    if(act === 'open-contact'){ state.contactId = el.dataset.id || state.activeChat; state.screen='contact'; render(); return; }
+    if(act === 'send-msg'){ sendMessage(); return; }
+    if(act === 'retry'){ retryConnection(); return; }
+    if(act === 'add-tab'){ state.addTab = el.dataset.v; render(); return; }
+    if(act === 'send-invite'){ toast('静态蓝图：不会真的发送短信'); return; }
+    if(act === 'copy'){ const t = el.dataset.text || ''; if(navigator.clipboard && t){ navigator.clipboard.writeText(t).catch(()=>{}); } toast('已复制到剪贴板（演示）'); return; }
+    if(act === 'clear-address'){ state.addAddress=''; const inp=document.getElementById('addAddress'); if(inp){inp.value='';inp.focus();} return; }
+    if(act === 'clear-compose'){ state.composeTarget=''; const inp=document.getElementById('composeTarget'); if(inp){inp.value='';inp.focus();} return; }
+    if(act === 'regen-pair'){ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code=''; for(let i=0;i<8;i++){ if(i===4) code+='-'; code+=chars[Math.floor(Math.random()*chars.length)]; } state.myPairCode=code; render(); toast('已生成本机新配对码 · 60 秒有效（演示）'); return; }
+    if(act === 'start-ip-chat'){
+      const inp = document.getElementById('composeTarget');
+      const raw = (inp ? inp.value : state.composeTarget || '').trim();
+      if(!raw){ toast('请输入对方 IP 或 IP:端口'); return; }
+      if(!/^([0-9a-zA-Z.\-]+|\[[0-9a-fA-F:]+\])(:\d{1,5})?$/.test(raw)){ toast('格式应为 IP 或 IP:端口'); return; }
+      const pinp = document.getElementById('peerPairCode');
+      const peer = (pinp ? pinp.value : state.peerPairCode || '').trim().toUpperCase();
+      if(!peer){ toast('请输入对方的一次性配对码'); return; }
+      if(!/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/.test(peer)){ toast('配对码格式应为 XXXX-XXXX'); return; }
+      let target = raw;
+      if(raw.startsWith('[')){ if(!raw.includes(']:')) target = raw + ':28443'; }
+      else if(!raw.includes(':')){ target = raw + ':28443'; }
+      const portMatch = target.match(/:(\d+)$/);
+      if(portMatch){ const p=Number(portMatch[1]); if(!Number.isInteger(p)||p<1024||p>65535){ toast('端口范围需在 1024–65535'); return; } }
+      let c = contacts.find(x => x.ip === target || x.ip === raw);
+      if(!c){
+        const id = 'ip_' + Date.now();
+        c = {id, name:target, av:'av-blue', txt:'IP', icon:'i-globe', status:'direct', statusText:'SEC 直连', time:clockTime(), preview:'等待你发送第一条消息', unread:false, ip:target, phone:'未交换', root:'新联系人 · 未核对', device:'SEC 直连目标', caps:'SEC v1 · 已握手'};
+        contacts.unshift(c);
+        state.messages[id] = [];
+      }
+      state.connected[c.id] = true;
+      c.status = 'direct'; c.statusText = 'SEC 直连'; c.preview = c.preview || '等待你发送第一条消息';
+      (state.messages[c.id] || []).forEach(m => { if(m.note) delete m.note; });
+      state.composeTarget = target; state.peerPairCode = peer;
+      state.activeChat = c.id; state.contactId = c.id; state.picker = false; state.menu = false; state.menuMore = false;
+      state.prev = 'home'; state.screen = 'chat'; render();
+      toast('SEC 握手完成，已建立加密通道 ' + target + '（蓝图演示）');
+      return;
+    }
+    if(act === 'save-direct'){
+      const raw = state.addAddress.trim();
+      if(!raw){ toast('请填写公网 IP 或 IP:端口'); return; }
+      if(!/^([0-9a-zA-Z.\-]+|\[[0-9a-fA-F:]+\])(:\d{1,5})?$/.test(raw)){ toast('格式应为 IP 或 IP:端口'); return; }
+      let target = raw;
+      if(raw.startsWith('[')){ if(!raw.includes(']:')) target = raw + ':28443'; }
+      else if(!raw.includes(':')){ target = raw + ':28443'; }
+      const pm = target.match(/:(\d+)$/);
+      if(pm){ const p = Number(pm[1]); if(!Number.isInteger(p) || p < 1024 || p > 65535){ toast('端口范围需在 1024–65535'); return; } }
+      let c = contacts.find(x => x.ip === target || x.ip === raw);
+      if(!c){
+        const id = 'ip_' + Date.now();
+        c = {id, name:target, av:'av-blue', txt:'IP', icon:'i-globe', status:'direct', statusText:'SEC 直连', time:clockTime(), preview:'SEC 握手完成，开始聊天吧', unread:false, ip:target, phone:'未交换', root:'新联系人 · 未核对', device:'SEC 直连目标', caps:'SEC v1 · 已握手'};
+        contacts.unshift(c); state.messages[id] = [];
+      }
+      state.connected[c.id] = true; c.status = 'direct'; c.statusText = 'SEC 直连';
+      go('home'); toast('SEC 握手完成，已添加 ' + target + '（蓝图演示）'); return;
+    }
+    if(act === 'simulate-scan'){ toast('扫码成功，已交换 SEC 握手材料（演示）'); go('home'); return; }
+    if(act === 'toggle-direct'){ state.allowDirect = !state.allowDirect; render(); return; }
+    if(act === 'pick-addr'){ state.selectedAddr = Number(el.dataset.i); render(); return; }
+    if(act === 'save-network'){ const inp=document.getElementById('portInput'); if(inp){ const v=Number(inp.value); if(!Number.isInteger(v)||v<1024||v>65535){ toast('端口范围需在 1024–65535'); return; } state.port = String(v); } state.allowDirect = true; render(); toast('已保存并开放 ' + fullAddress() + '（蓝图演示）'); return; }
+    if(act === 'simulate-migrate'){ toast('等待旧设备确认…（蓝图演示）'); setTimeout(()=>{ state.myDevice='iQOO 13 · Android 15'; state.myUidVersion='v3'; state.prev='identity'; state.screen='done'; render(); }, 700); return; }
+    if(act === 'pick-bg'){
+      const id = el.dataset.id || 'black';
+      if(id === 'custom' && !state.customBg){ toast('请先从相册选择一张图片'); return; }
+      state.chatBg = id;
+      render();
+      const name = id === 'custom' ? '我的图片' : ((CHAT_BGS.find(b => b.id === id) || CHAT_BGS[0]).name);
+      toast(`已应用「${name}」· 仅本机生效`);
+      return;
+    }
+    if(act === 'bg-done'){ state.screen = state.bgReturn || 'home'; state.menu=false; state.menuMore=false; render(); toast('聊天背景已保存（本机预览）'); return; }
+    if(act === 'finish-migrate'){ state.screen='home'; state.prev='home'; render(); toast('旧设备已失效，新设备已生效（蓝图演示）'); return; }
+    if(act === 'toast'){ toast(el.dataset.text || '静态蓝图演示'); return; }
+  });
+
+  app.addEventListener('input', (e)=>{
+    const t = e.target;
+    if(!t.dataset || !t.dataset.input) return;
+    if(t.dataset.input === 'query'){ state.query = t.value; render(); }
+    else if(t.dataset.input === 'onboardName'){ state.myName = t.value || ''; }
+    else if(t.dataset.input === 'port'){ state.port = t.value.replace(/[^0-9]/g,'').slice(0,5); t.value = state.port; const big = app.querySelector('.big-address'); if(big){ const a=addresses[state.selectedAddr]; big.textContent = a.ip.includes(':') ? `[${a.ip}]:${state.port}` : `${a.ip}:${state.port}`; } }
+    else if(t.dataset.input === 'addAddress'){ state.addAddress = t.value; }
+    else if(t.dataset.input === 'composeTarget'){ state.composeTarget = t.value; }
+    else if(t.dataset.input === 'peerPairCode'){ state.peerPairCode = t.value.toUpperCase(); }
+  });
+
+  app.addEventListener('change', (e)=>{
+    const t = e.target;
+    if(!t || t.id !== 'bgFile') return;
+    const f = t.files && t.files[0];
+    if(!f) return;
+    if(!f.type || !f.type.startsWith('image/')){ toast('请选择图片文件'); t.value=''; return; }
+    if(f.size > 8 * 1024 * 1024){ toast('图片请小于 8MB'); t.value=''; return; }
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      state.customBg = String(reader.result || '');
+      state.chatBg = 'custom';
+      render();
+      toast('已应用自定义背景 · 仅本机预览，未上传');
+    };
+    reader.onerror = ()=>{ toast('图片读取失败，请重试'); t.value=''; };
+    reader.readAsDataURL(f);
+  });
+
+  app.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter' && e.target && e.target.dataset && e.target.dataset.input === 'msgInput'){ e.preventDefault(); sendMessage(); }
+  });
+
+  document.querySelectorAll('[data-side]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const s = btn.dataset.side;
+      if(s === 'chat'){ state.activeChat = 'lin'; state.contactId='lin'; state.connected.lin = false; }
+      if(s === 'contact'){ state.contactId = 'alex'; }
+      state.prev = state.screen === s ? state.prev : state.screen;
+      state.screen = s; state.menu = false; state.menuMore = false; state.picker = false; state.sheetFilter = false;
+      render();
+    });
+  });
+
+  setInterval(() => { const t = clockTime(); document.querySelectorAll('.sb-time').forEach(el => { el.textContent = t; }); }, 1000);
+  render();
+})();
+</script>
+</body>
+</html>

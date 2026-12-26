@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Chat · 身份与设备自动更新设计稿</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased;}
+  html,body{width:1920px;height:1200px;overflow:hidden;}
+  body{font-family:"Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;background:#060b15;color:#eef4ff;}
+  .board{
+    position:relative;width:1920px;height:1200px;overflow:hidden;padding:44px 64px 0;
+    background:
+      radial-gradient(980px 520px at 12% 0%,rgba(43,104,255,.20),transparent 64%),
+      radial-gradient(900px 560px at 92% 92%,rgba(70,70,255,.13),transparent 66%),
+      radial-gradient(680px 420px at 50% 45%,rgba(22,90,200,.08),transparent 70%),
+      linear-gradient(160deg,#060b16 0%,#081120 46%,#060b15 100%);
+  }
+  .board::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(120,160,255,.032) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.032) 1px,transparent 1px);
+    background-size:56px 56px;mask-image:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.12) 78%,transparent);
+  }
+  .topbar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;height:70px;}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand-logo{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#4d97ff,#2563eb 72%);box-shadow:0 10px 26px rgba(37,99,235,.36),inset 0 1px 0 rgba(255,255,255,.28);}
+  .brand-logo svg{width:27px;height:27px;}
+  .brand-name{font-size:25px;font-weight:800;letter-spacing:.1px;line-height:1.12;}
+  .brand-sub{font-size:11.5px;color:#879ec2;letter-spacing:1.3px;margin-top:3px;text-transform:uppercase;}
+  .top-meta{display:flex;align-items:center;gap:9px;}
+  .meta-pill{display:flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:999px;background:rgba(17,31,56,.72);border:1px solid rgba(118,156,230,.18);color:#a8bbdb;font-size:11.5px;letter-spacing:.25px;}
+  .meta-pill svg{width:13px;height:13px;color:#5ea0ff;}
+  .meta-pill .dot{width:5px;height:5px;border-radius:50%;background:#3ddc97;box-shadow:0 0 0 3px rgba(61,220,151,.12);}
+
+  .stage{position:relative;z-index:4;display:flex;justify-content:center;gap:38px;margin-top:18px;}
+  .phone-wrap{width:412px;display:flex;flex-direction:column;align-items:center;}
+  .phone{width:412px;height:866px;padding:10px;border-radius:56px;position:relative;background:linear-gradient(150deg,#1a2233 0%,#070a11 32%,#05070c 72%,#151c2b 100%);box-shadow:0 40px 86px rgba(0,0,0,.62),0 0 0 1px rgba(150,180,255,.10),0 0 64px rgba(37,99,235,.10),inset 0 0 0 1px rgba(255,255,255,.05);}
+  .phone::before{content:"";position:absolute;right:-3px;top:180px;width:3px;height:74px;border-radius:0 3px 3px 0;background:#1a2130;}
+  .phone::after{content:"";position:absolute;right:-3px;top:274px;width:3px;height:42px;border-radius:0 3px 3px 0;background:#161c29;}
+  .screen{
+    width:392px;height:846px;border-radius:46px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:#070a0f;color:#f4f7fc;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+    --bg:#070a0f; --text:#f4f7fc; --muted:#8791a3; --muted2:#677283;
+    --search:#1a1f28; --surface:#111722; --surface2:#151c28;
+    --border:rgba(255,255,255,.075); --divider:rgba(255,255,255,.065);
+    --chip:#131923; --chip-border:rgba(255,255,255,.11);
+    --accent:#4b93ff; --accent-soft:rgba(75,147,255,.15); --accent-border:rgba(92,154,255,.45);
+  }
+  .statusbar{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:3px 21px 0;color:var(--text);font-size:13px;font-weight:600;position:relative;z-index:10;}
+  .status-icons{display:flex;align-items:center;gap:5px;}
+  .status-icons svg{height:12px;width:auto;display:block;}
+  .homebar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:118px;height:4px;border-radius:4px;background:var(--text);opacity:.62;z-index:30;}
+
+  .page-head{flex:none;height:52px;display:flex;align-items:center;gap:9px;padding:0 15px 0 9px;}
+  .back-btn{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:#dfe8f7;flex:none;}
+  .back-btn svg{width:21px;height:21px;}
+  .sub-title{font-size:18px;font-weight:750;letter-spacing:.1px;flex:1;}
+  .head-right{font-size:11px;color:#7f9cc8;padding:6px 5px;font-weight:500;}
+  .head-dots{width:34px;height:34px;border-radius:50%;border:1px solid var(--surface);display:grid;place-items:center;color:#dce8fb;flex:none;}
+  .head-dots svg{width:22px;height:22px;}
+
+  .id-body{flex:1;padding:2px 16px 20px;display:flex;flex-direction:column;overflow:hidden;}
+  .avatar{width:50px;height:50px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;position:relative;box-shadow:0 7px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.24);}
+  .av-blue{background:linear-gradient(145deg,#66a7ff 0%,#2f6df2 60%,#2457d8 100%);}
+  .av-teal{background:linear-gradient(145deg,#45dcc9 0%,#12a594 65%,#0c8579 100%);}
+
+  .profile-card{position:relative;border-radius:20px;padding:14px 15px;background:linear-gradient(145deg,#111d34,#0c1628 72%);border:1px solid rgba(103,145,230,.20);display:flex;align-items:center;gap:13px;box-shadow:0 12px 26px rgba(0,0,0,.18);overflow:hidden;}
+  .profile-card::after{content:"";position:absolute;right:-36px;top:-46px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(75,147,255,.20),transparent 68%);pointer-events:none;}
+  .profile-card .avatar{width:58px;height:58px;font-size:21px;}
+  .p-main{flex:1;min-width:0;position:relative;z-index:1;}
+  .p-name{font-size:19px;font-weight:750;display:flex;align-items:center;gap:7px;line-height:1.2;}
+  .verified-chip{display:inline-flex;align-items:center;gap:3px;font-size:8.5px;color:#55d8a8;background:rgba(53,201,151,.12);border:1px solid rgba(53,201,151,.24);padding:2px 6px;border-radius:999px;font-weight:600;white-space:nowrap;}
+  .verified-chip svg{width:9px;height:9px;}
+  .p-device{font-size:10.5px;color:#8ea4c6;margin-top:6px;display:flex;align-items:center;gap:5px;}
+  .p-device svg{width:12px;height:12px;color:#6d9ce8;flex:none;}
+  .p-meta{margin-top:4px;font-size:9px;color:#617a9c;}
+
+  .uid-card{margin-top:12px;border-radius:18px;padding:13px 13px 11px;background:#091426;border:1px solid rgba(102,145,235,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.035);}
+  .uid-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .uid-title{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;color:#c7d9f5;letter-spacing:.2px;white-space:nowrap;}
+  .uid-title svg{width:13px;height:13px;color:#6da8ff;flex:none;}
+  .uid-title .len{font-size:8.5px;font-weight:500;color:#7f9fd0;background:rgba(75,147,255,.10);border:1px solid rgba(95,145,235,.18);padding:1px 5px;border-radius:999px;margin-left:2px;}
+  .copy-btn{display:flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:8px;background:rgba(75,147,255,.12);border:1px solid rgba(93,148,245,.24);color:#82b3ff;font-size:9px;font-weight:550;flex:none;}
+  .copy-btn svg{width:11px;height:11px;}
+  .uid-value{margin-top:9px;padding:10px 11px;border-radius:11px;background:#060e1c;border:1px solid rgba(95,136,220,.15);font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:9.5px;line-height:1.74;color:#8ebcff;letter-spacing:.15px;white-space:pre;overflow:hidden;}
+  .uid-foot{margin-top:7px;display:flex;align-items:center;justify-content:space-between;font-size:8.8px;color:#637a9c;}
+  .uid-foot span{display:flex;align-items:center;gap:4px;}
+  .uid-foot svg{width:10px;height:10px;color:#6f93c9;}
+
+
+  .id-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+  .id-field{border-radius:10px;padding:7px 9px;background:rgba(8,18,35,.78);border:1px solid rgba(95,136,220,.13);min-width:0;}
+  .id-field .k{font-size:8px;color:#617a9c;letter-spacing:.2px;display:flex;align-items:center;gap:4px;}
+  .id-field .k i{width:4px;height:4px;border-radius:50%;background:#4b93ff;display:inline-block;}
+  .id-field .k i.g{background:#35c997;}
+  .id-field .v{font-size:9.6px;font-weight:600;color:#d7e6fb;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .id-field .v.mono{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:8.8px;letter-spacing:.1px;color:#8ebcff;}
+  .id-foot-sig{display:flex;align-items:center;gap:4px;color:#58dba9;font-weight:600;}
+  .id-foot-sig svg{width:10px;height:10px;color:#58dba9;}
+  .rule-card{margin-top:12px;border-radius:17px;padding:11px 13px 4px;background:#0d182b;border:1px solid rgba(100,140,220,.15);}
+  .section-label{font-size:10px;font-weight:650;color:#91acd5;letter-spacing:.4px;display:flex;align-items:center;justify-content:space-between;}
+  .section-label .auto{font-size:8.5px;font-weight:500;color:#55d8a8;display:flex;align-items:center;gap:4px;}
+  .section-label .auto i{width:5px;height:5px;border-radius:50%;background:#35c997;display:inline-block;}
+  .rule-row{display:flex;align-items:flex-start;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.055);}
+  .rule-row:last-child{border-bottom:none;padding-bottom:7px;}
+  .rule-ico{width:26px;height:26px;border-radius:9px;flex:none;display:grid;place-items:center;background:rgba(75,147,255,.12);color:#77adff;}
+  .rule-ico.green{background:rgba(53,201,151,.11);color:#55d8a8;}
+  .rule-ico.amber{background:rgba(217,163,74,.11);color:#e3b25f;}
+  .rule-ico svg{width:14px;height:14px;}
+  .rule-title{font-size:11px;font-weight:600;color:#dbe7f8;}
+  .rule-sub{font-size:9px;color:#6f87aa;line-height:1.45;margin-top:2px;}
+
+  .warn-mini{margin-top:10px;display:flex;gap:8px;align-items:flex-start;padding:8px 11px;border-radius:14px;background:linear-gradient(135deg,rgba(95,64,15,.28),rgba(45,36,20,.20));border:1px solid rgba(217,163,74,.20);}
+  .warn-mini svg{width:14px;height:14px;color:#e3b25f;flex:none;margin-top:1px;}
+  .warn-mini .t{font-size:9px;color:#c9b28b;line-height:1.55;}
+
+
+  .security-row{display:flex;gap:8px;margin-top:10px;}
+  .sec-tile{flex:1;border-radius:14px;padding:9px 10px;background:#0d182b;border:1px solid rgba(100,140,220,.15);}
+  .sec-tile .lbl{font-size:8.5px;color:#6680a3;display:flex;align-items:center;gap:4px;}
+  .sec-tile .val{font-size:10px;font-weight:600;color:#cfe0f6;margin-top:4px;}
+  .sec-tile svg{width:11px;height:11px;color:#6da8ff;}
+  .mini-steps{margin-top:10px;border-radius:15px;padding:4px 12px;background:#0d182b;border:1px solid rgba(100,140,220,.15);}
+  .mini-step{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:9.5px;color:#8aa0c2;line-height:1.4;}
+  .mini-step:last-child{border-bottom:none;}
+  .mini-step .n{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:8.5px;color:#6ea8ff;width:16px;flex:none;}
+  .mini-step b{color:#d6e4f8;font-weight:600;}
+  .info-note{margin-top:10px;padding:9px 11px;border-radius:14px;background:rgba(75,147,255,.055);border:1px solid rgba(95,145,235,.14);font-size:9.2px;color:#8299bb;line-height:1.55;display:flex;gap:8px;}
+  .info-note svg{width:13px;height:13px;flex:none;color:#6da8ff;margin-top:1px;}
+
+  .device-lock{margin-top:10px;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:14px;background:#0d182b;border:1px solid rgba(100,140,220,.15);}
+  .device-lock svg{width:14px;height:14px;color:#77adff;flex:none;}
+  .device-lock .dl-title{font-size:9.6px;font-weight:600;color:#d5e4f9;white-space:nowrap;}
+  .device-lock .dl-sub{font-size:8.8px;color:#6f87aa;margin-left:auto;white-space:nowrap;}
+  .bottom-zone{margin-top:auto;display:flex;flex-direction:column;gap:9px;padding-top:12px;}
+  .primary-btn{flex:none;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(135deg,#579cff 0%,#2f6df2 58%,#245de0 100%);box-shadow:0 13px 28px rgba(37,99,235,.36),inset 0 1px 0 rgba(255,255,255,.24);color:white;font-size:14px;font-weight:700;letter-spacing:.8px;}
+  .primary-btn svg{width:17px;height:17px;}
+  .primary-btn.soft{background:linear-gradient(135deg,#3d7ff2,#2a5ed7);}
+  .ghost-btn{flex:none;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:7px;background:#0d182b;border:1px solid rgba(100,142,228,.24);color:#9db9e5;font-size:12px;font-weight:550;}
+  .ghost-btn svg{width:15px;height:15px;}
+
+  /* recover */
+  .recover-body{flex:1;padding:4px 18px 22px;display:flex;flex-direction:column;overflow:hidden;}
+  .recover-title{font-size:22px;font-weight:780;line-height:1.25;letter-spacing:.1px;}
+  .recover-sub{font-size:10.5px;color:#7f95b6;line-height:1.55;margin-top:6px;}
+  .step-row{display:flex;align-items:center;gap:6px;margin-top:12px;}
+  .step-item{flex:1;height:4px;border-radius:4px;background:rgba(112,143,198,.18);}
+  .step-item.active{background:linear-gradient(90deg,#4b93ff,#6cb0ff);box-shadow:0 0 10px rgba(75,147,255,.35);}
+  .step-label{display:flex;justify-content:space-between;font-size:8.5px;color:#60799d;margin-top:5px;padding:0 1px;}
+  .step-label b{color:#7fb5ff;font-weight:600;}
+  .qr-panel{margin-top:12px;border-radius:20px;padding:15px 15px 12px;background:linear-gradient(155deg,#0f1d35,#0a1426);border:1px solid rgba(103,145,232,.22);display:flex;flex-direction:column;align-items:center;box-shadow:0 14px 30px rgba(0,0,0,.22);}
+  .qr-frame{position:relative;width:216px;height:216px;border-radius:19px;padding:8px;background:#f8fbff;box-shadow:0 10px 25px rgba(0,0,0,.28);display:grid;place-items:center;}
+  .qr-frame svg{display:block;width:200px;height:200px;}
+  .qr-frame::after{content:"";position:absolute;left:10px;right:10px;top:54%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#4b93ff 20%,#7dc0ff 50%,#4b93ff 80%,transparent);box-shadow:0 0 12px 2px rgba(75,147,255,.65);opacity:.9;}
+  .qr-corner{position:absolute;width:20px;height:20px;pointer-events:none;}
+  .qr-corner.tl{left:-2px;top:-2px;border-left:2.5px solid #4b93ff;border-top:2.5px solid #4b93ff;border-top-left-radius:7px;}
+  .qr-corner.tr{right:-2px;top:-2px;border-right:2.5px solid #4b93ff;border-top:2.5px solid #4b93ff;border-top-right-radius:7px;}
+  .qr-corner.bl{left:-2px;bottom:-2px;border-left:2.5px solid #4b93ff;border-bottom:2.5px solid #4b93ff;border-bottom-left-radius:7px;}
+  .qr-corner.br{right:-2px;bottom:-2px;border-right:2.5px solid #4b93ff;border-bottom:2.5px solid #4b93ff;border-bottom-right-radius:7px;}
+  .qr-hint{margin-top:12px;font-size:12.5px;font-weight:650;color:#e7f0ff;display:flex;align-items:center;gap:6px;}
+  .qr-hint svg{width:15px;height:15px;color:#6da8ff;}
+  .qr-sub{font-size:9px;color:#6f86a8;margin-top:4px;}
+  .migrate-alt{margin-top:10px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:7px;background:#0d182b;border:1px solid rgba(100,142,228,.22);color:#9db9e5;font-size:11.5px;font-weight:550;}
+  .migrate-alt svg{width:14px;height:14px;}
+  .recover-note{margin-top:10px;padding:0 2px;font-size:9.3px;color:#657d9f;line-height:1.55;display:flex;gap:7px;align-items:flex-start;}
+  .recover-note svg{width:13px;height:13px;flex:none;color:#6f93c9;margin-top:1px;}
+
+  /* done */
+  .done-body{flex:1;padding:6px 18px 22px;display:flex;flex-direction:column;overflow:hidden;}
+  .done-hero{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:4px;}
+  .success-ring{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,rgba(85,225,175,.30),rgba(20,120,90,.18));border:1px solid rgba(83,220,170,.38);box-shadow:0 0 0 9px rgba(53,201,151,.06),0 0 35px rgba(53,201,151,.18);position:relative;}
+  .success-ring svg{width:44px;height:44px;color:#5be3b2;}
+  .done-title{font-size:23px;font-weight:780;margin-top:17px;letter-spacing:.2px;}
+  .done-sub{font-size:10.8px;color:#8399ba;margin-top:6px;line-height:1.5;}
+  .uid-match-card{margin-top:15px;border-radius:17px;padding:12px 13px;background:#091426;border:1px solid rgba(95,136,220,.22);}
+  .uid-match-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .uid-match-title{font-size:10.5px;font-weight:650;color:#c7d9f5;display:flex;align-items:center;gap:6px;}
+  .uid-match-title svg{width:13px;height:13px;color:#6da8ff;}
+  .match-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(53,201,151,.12);border:1px solid rgba(53,201,151,.26);color:#58dba9;font-size:8.5px;font-weight:600;white-space:nowrap;}
+  .match-chip svg{width:9px;height:9px;}
+  .uid-short{margin-top:8px;font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:8.8px;line-height:1.68;color:#7aa9ea;white-space:pre;letter-spacing:.08px;overflow:hidden;}
+  .update-card{margin-top:12px;border-radius:17px;padding:2px 13px;background:#0d182b;border:1px solid rgba(100,140,220,.15);}
+  .update-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.055);}
+  .update-row:last-child{border-bottom:none;}
+  .up-ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none;background:rgba(75,147,255,.12);color:#77adff;}
+  .up-ico.green{background:rgba(53,201,151,.11);color:#55d8a8;}
+  .up-ico.amber{background:rgba(217,163,74,.12);color:#e3b25f;}
+  .up-ico svg{width:14px;height:14px;}
+  .up-main{flex:1;min-width:0;}
+  .up-title{font-size:10.8px;font-weight:600;color:#e2ecfb;}
+  .up-sub{font-size:9px;color:#7088aa;margin-top:2px;line-height:1.4;}
+  .up-state{font-size:8.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:rgba(53,201,151,.10);color:#55d8a8;border:1px solid rgba(53,201,151,.20);white-space:nowrap;}
+  .up-state.wait{background:rgba(217,163,74,.10);color:#e1b165;border-color:rgba(217,163,74,.22);}
+  .done-note{margin-top:10px;padding:9px 11px;border-radius:14px;background:rgba(75,147,255,.07);border:1px solid rgba(95,145,235,.16);font-size:9.2px;color:#8fa8cd;line-height:1.55;display:flex;gap:8px;}
+  .done-note svg{width:14px;height:14px;flex:none;color:#6da8ff;margin-top:1px;}
+
+  /* contact */
+  .contact-body{flex:1;padding:2px 16px 20px;display:flex;flex-direction:column;overflow:hidden;}
+  .contact-hero{display:flex;align-items:center;gap:12px;padding:4px 3px 0;}
+  .contact-hero .avatar{width:58px;height:58px;font-size:21px;}
+  .c-main{flex:1;min-width:0;}
+  .c-name{font-size:19px;font-weight:750;display:flex;align-items:center;gap:7px;line-height:1.2;}
+  .c-status{font-size:10px;color:#55d8a8;margin-top:6px;display:flex;align-items:center;gap:5px;}
+  .c-status .dot{width:5px;height:5px;border-radius:50%;background:#35c997;box-shadow:0 0 0 2.5px rgba(53,201,151,.13);}
+  .c-sub{font-size:9px;color:#667e9f;margin-top:4px;}
+  .uid-card.compact{margin-top:12px;}
+  .timeline-card{margin-top:12px;border-radius:17px;padding:11px 13px 6px;background:#0d182b;border:1px solid rgba(100,140,220,.15);}
+  .timeline-item{display:flex;gap:9px;padding-bottom:9px;}
+  .sync-time{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:8.5px;color:#6f9be0;width:31px;flex:none;margin-top:2px;}
+  .t-ico{width:24px;height:24px;border-radius:8px;flex:none;display:grid;place-items:center;background:rgba(75,147,255,.12);color:#77adff;}
+  .t-ico.green{background:rgba(53,201,151,.11);color:#55d8a8;}
+  .t-ico svg{width:12px;height:12px;}
+  .t-main{flex:1;min-width:0;}
+  .t-title{font-size:10.5px;font-weight:600;color:#dce9fb;line-height:1.35;}
+  .t-sub{font-size:8.8px;color:#7088aa;line-height:1.45;margin-top:2px;}
+  .feature-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;}
+  .feature-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:rgba(75,147,255,.10);border:1px solid rgba(95,145,235,.20);color:#8ebcff;font-size:8.8px;font-weight:500;}
+  .feature-pill svg{width:10px;height:10px;}
+  .chat-notice-card{margin-top:12px;padding:10px 12px;border-radius:15px;background:#0b1629;border:1px dashed rgba(111,150,230,.22);display:flex;gap:9px;align-items:flex-start;}
+  .cn-ico{width:26px;height:26px;border-radius:9px;flex:none;display:grid;place-items:center;background:rgba(75,147,255,.12);color:#77adff;}
+  .cn-ico svg{width:13px;height:13px;}
+  .cn-title{font-size:9.5px;color:#c4d6f1;font-weight:600;line-height:1.45;}
+  .cn-sub{font-size:9px;color:#7087aa;line-height:1.5;margin-top:2px;}
+
+  .caption{width:412px;margin-top:15px;display:flex;align-items:flex-start;gap:10px;padding:0 13px;}
+  .caption-num{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:10.5px;font-weight:800;letter-spacing:1px;color:#6ea8ff;line-height:1.4;margin-top:2px;}
+  .caption-title{font-size:13.5px;font-weight:700;color:#eaf2ff;letter-spacing:.2px;line-height:1.35;}
+  .caption-desc{font-size:10px;color:#7187a9;margin-top:3px;letter-spacing:.1px;line-height:1.4;}
+  .footnote{position:absolute;left:64px;bottom:20px;z-index:5;font-size:10px;color:#445978;letter-spacing:.35px;}
+  .footnote b{color:#5f86c4;font-weight:500;}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-logo"><svg viewBox="0 0 24 24" fill="none"><path d="M5 6.5h14M5 17.5h14M8 6.5v11M16 6.5v11" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      <div>
+        <div class="brand-name">My Chat</div>
+        <div class="brand-sub">Zero-server edition · UID identity card · signed device &amp; feature auto-update</div>
+      </div>
+    </div>
+    <div class="top-meta">
+      <div class="meta-pill"><span class="dot"></span>零服务器</div>
+      <div class="meta-pill"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7.5a4 4 0 018 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>超长 UID · 身份证</div>
+      <div class="meta-pill"><svg viewBox="0 0 24 24" fill="none"><path d="M7 7h10v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 7l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="3.5" y="3.5" width="17" height="17" rx="3" stroke="currentColor" stroke-width="1.5"/></svg>两台设备直传 · 不传聊天记录</div>
+      <div class="meta-pill"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="3" width="12" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M10 18h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>单身份 · 单设备私钥</div>
+      <div class="meta-pill">UI DESIGN · v0.4</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <!-- ===== 01 MY IDENTITY ===== -->
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span class="time">11:33</span><div class="status-icons"><svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg><svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg><svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg></div></div>
+        <div class="page-head">
+          <div class="back-btn"><svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5L8 12l6.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="sub-title">我的身份证</div>
+          <div class="head-right">编辑</div>
+        </div>
+        <div class="id-body">
+          <div class="profile-card">
+            <div class="avatar av-blue"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.5" stroke="white" stroke-width="2"/><path d="M4.6 20c.8-4 3.8-6.2 7.4-6.2s6.6 2.2 7.4 6.2" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="p-main">
+              <div class="p-name">Alex<span class="verified-chip"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 2.6v5.8c0 4.4-2.7 7.7-7 9.6-4.3-1.9-7-5.2-7-9.6V5.6L12 3z" stroke="currentColor" stroke-width="2"/><path d="M8.6 12.2l2.2 2.2 4.6-4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>本机身份</span></div>
+              <div class="p-device"><svg viewBox="0 0 24 24" fill="none"><rect x="6" y="3" width="12" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M10 18h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>vivo X200s · Android 15</div>
+              <div class="p-meta">上次自动更新：今天 15:42</div>
+            </div>
+          </div>
+
+          <div class="uid-card">
+            <div class="uid-head">
+              <div class="uid-title"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 12h6M8 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>身份 UID · 身份证<span class="len">v3 · 328 位</span></div>
+              <div class="copy-btn"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V6.5A1.5 1.5 0 016.5 5H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>复制</div>
+            </div>
+            <div class="uid-value" style="line-height:1.65">MCID3.7K2M9QXA4V8R2T6P9H3N5C7W2D6F8J4L6B9X3Z
+5Q8M2K7W4V5T9R3N6P2C8H4J7L7Q5W9K3M4V9R2T6P9H
+3N5C7W2D6F8J4L7Q5W9K3M4V9R2T6P9H3N5C7W2D6F8J4L...</div>
+            <div class="id-fields">
+              <div class="id-field"><div class="k"><i></i>身份根 ID · 永久</div><div class="v mono">7K2M-9QXA-4V8R-2T6P</div></div>
+              <div class="id-field"><div class="k"><i></i>持有人名片</div><div class="v">Alex · 头像 A9K2</div></div>
+              <div class="id-field"><div class="k"><i class="g"></i>当前设备</div><div class="v">vivo X200s · Android 15</div></div>
+              <div class="id-field"><div class="k"><i class="g"></i>功能能力 · 自动同步</div><div class="v">4 项 · 离线队列 v2 等</div></div>
+            </div>
+            <div class="uid-foot"><span><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 2.6v5.8c0 4.4-2.7 7.7-7 9.6-4.3-1.9-7-5.2-7-9.6V5.6L12 3z" stroke="currentColor" stroke-width="1.8"/></svg>签发 2026-12-26 · 版本 v3</span><span class="id-foot-sig"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Ed25519 签名有效</span></div>
+          </div>
+
+          <div class="rule-card">
+            <div class="section-label">身份证如何自动更新<span class="auto"><i></i>下次直连生效</span></div>
+            <div class="rule-row">
+              <div class="rule-ico"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="13" height="12" rx="2.5" stroke="currentColor" stroke-width="1.8"/><rect x="15" y="9" width="6" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div><div class="rule-title">换到新设备</div><div class="rule-sub">根身份 ID 不变；两台设备直传身份证，不传聊天记录</div></div>
+            </div>
+            <div class="rule-row">
+              <div class="rule-ico green"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18.5 16.5v4M16.5 18.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+              <div><div class="rule-title">新增功能 / 版本升级</div><div class="rule-sub">能力字段自动追加，生成新版本身份证</div></div>
+            </div>
+            <div class="rule-row">
+              <div class="rule-ico amber"><svg viewBox="0 0 24 24" fill="none"><path d="M12 7v5l3.2 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/></svg></div>
+              <div><div class="rule-title">对方暂时离线</div><div class="rule-sub">新身份证先存本机，下次直连成功时自动发送</div></div>
+            </div>
+          </div>
+
+          <div class="warn-mini"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4l8.5 15h-17L12 4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.6v.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><div class="t">UID 是公开身份证，不含手机号、私钥和真实设备序列号；只有公开证件串不能迁移身份，必须由旧设备授权并传输加密身份包。</div></div>
+
+          <div class="device-lock"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7.5a4 4 0 018 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15" r="1.5" fill="currentColor"/></svg><span class="dl-title">身份私钥 · 仅本机 1 份</span><span class="dl-sub">迁移时搬走并擦除旧机</span></div>
+
+          <div class="bottom-zone">
+            <div class="primary-btn"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z" fill="currentColor"/></svg>在新设备上更新身份证</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="caption"><div class="caption-num">01</div><div><div class="caption-title">我的身份证 · 超长 UID</div><div class="caption-desc">UID 是一张签名的长证件：根身份 + 名片 + 当前设备 + 功能能力 + 签名</div></div></div>
+    </div>
+
+    <!-- ===== 02 NEW DEVICE RECOVER ===== -->
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span class="time">11:33</span><div class="status-icons"><svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg><svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg><svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg></div></div>
+        <div class="page-head">
+          <div class="back-btn"><svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5L8 12l6.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="sub-title">新设备 · 更新身份证</div>
+          <div class="head-right">帮助</div>
+        </div>
+        <div class="recover-body">
+          <div class="recover-title">两台设备直传身份证</div>
+          <div class="recover-sub">零服务器：新旧设备靠近后本地加密传输，只迁移身份与联系人名片，不传聊天记录。</div>
+          <div class="step-row"><div class="step-item active"></div><div class="step-item active"></div><div class="step-item"></div></div>
+          <div class="step-label"><b>签发新证</b><span>同步资料</span><span>完成</span></div>
+
+          <div class="qr-panel">
+            <div class="qr-frame"><svg viewBox="0 0 232 232" width="200" height="200" xmlns="http://www.w3.org/2000/svg"><rect width="232" height="232" rx="14" fill="#f8fbff"/><g fill="#0a1424"><rect x="16" y="16" width="8" height="8"/><rect x="24" y="16" width="8" height="8"/><rect x="32" y="16" width="8" height="8"/><rect x="40" y="16" width="8" height="8"/><rect x="48" y="16" width="8" height="8"/><rect x="56" y="16" width="8" height="8"/><rect x="64" y="16" width="8" height="8"/><rect x="112" y="16" width="8" height="8"/><rect x="136" y="16" width="8" height="8"/><rect x="144" y="16" width="8" height="8"/><rect x="160" y="16" width="8" height="8"/><rect x="168" y="16" width="8" height="8"/><rect x="176" y="16" width="8" height="8"/><rect x="184" y="16" width="8" height="8"/><rect x="192" y="16" width="8" height="8"/><rect x="200" y="16" width="8" height="8"/><rect x="208" y="16" width="8" height="8"/><rect x="16" y="24" width="8" height="8"/><rect x="64" y="24" width="8" height="8"/><rect x="80" y="24" width="8" height="8"/><rect x="160" y="24" width="8" height="8"/><rect x="208" y="24" width="8" height="8"/><rect x="16" y="32" width="8" height="8"/><rect x="32" y="32" width="8" height="8"/><rect x="40" y="32" width="8" height="8"/><rect x="48" y="32" width="8" height="8"/><rect x="64" y="32" width="8" height="8"/><rect x="80" y="32" width="8" height="8"/><rect x="88" y="32" width="8" height="8"/><rect x="104" y="32" width="8" height="8"/><rect x="128" y="32" width="8" height="8"/><rect x="160" y="32" width="8" height="8"/><rect x="176" y="32" width="8" height="8"/><rect x="184" y="32" width="8" height="8"/><rect x="192" y="32" width="8" height="8"/><rect x="208" y="32" width="8" height="8"/><rect x="16" y="40" width="8" height="8"/><rect x="32" y="40" width="8" height="8"/><rect x="40" y="40" width="8" height="8"/><rect x="48" y="40" width="8" height="8"/><rect x="64" y="40" width="8" height="8"/><rect x="128" y="40" width="8" height="8"/><rect x="136" y="40" width="8" height="8"/><rect x="160" y="40" width="8" height="8"/><rect x="176" y="40" width="8" height="8"/><rect x="184" y="40" width="8" height="8"/><rect x="192" y="40" width="8" height="8"/><rect x="208" y="40" width="8" height="8"/><rect x="16" y="48" width="8" height="8"/><rect x="32" y="48" width="8" height="8"/><rect x="40" y="48" width="8" height="8"/><rect x="48" y="48" width="8" height="8"/><rect x="64" y="48" width="8" height="8"/><rect x="80" y="48" width="8" height="8"/><rect x="88" y="48" width="8" height="8"/><rect x="96" y="48" width="8" height="8"/><rect x="128" y="48" width="8" height="8"/><rect x="136" y="48" width="8" height="8"/><rect x="160" y="48" width="8" height="8"/><rect x="176" y="48" width="8" height="8"/><rect x="184" y="48" width="8" height="8"/><rect x="192" y="48" width="8" height="8"/><rect x="208" y="48" width="8" height="8"/><rect x="16" y="56" width="8" height="8"/><rect x="64" y="56" width="8" height="8"/><rect x="144" y="56" width="8" height="8"/><rect x="160" y="56" width="8" height="8"/><rect x="208" y="56" width="8" height="8"/><rect x="16" y="64" width="8" height="8"/><rect x="24" y="64" width="8" height="8"/><rect x="32" y="64" width="8" height="8"/><rect x="40" y="64" width="8" height="8"/><rect x="48" y="64" width="8" height="8"/><rect x="56" y="64" width="8" height="8"/><rect x="64" y="64" width="8" height="8"/><rect x="80" y="64" width="8" height="8"/><rect x="96" y="64" width="8" height="8"/><rect x="112" y="64" width="8" height="8"/><rect x="128" y="64" width="8" height="8"/><rect x="144" y="64" width="8" height="8"/><rect x="160" y="64" width="8" height="8"/><rect x="168" y="64" width="8" height="8"/><rect x="176" y="64" width="8" height="8"/><rect x="184" y="64" width="8" height="8"/><rect x="192" y="64" width="8" height="8"/><rect x="200" y="64" width="8" height="8"/><rect x="208" y="64" width="8" height="8"/><rect x="112" y="72" width="8" height="8"/><rect x="120" y="72" width="8" height="8"/><rect x="136" y="72" width="8" height="8"/><rect x="16" y="80" width="8" height="8"/><rect x="32" y="80" width="8" height="8"/><rect x="48" y="80" width="8" height="8"/><rect x="64" y="80" width="8" height="8"/><rect x="80" y="80" width="8" height="8"/><rect x="88" y="80" width="8" height="8"/><rect x="136" y="80" width="8" height="8"/><rect x="144" y="80" width="8" height="8"/><rect x="200" y="80" width="8" height="8"/><rect x="208" y="80" width="8" height="8"/><rect x="16" y="88" width="8" height="8"/><rect x="32" y="88" width="8" height="8"/><rect x="40" y="88" width="8" height="8"/><rect x="48" y="88" width="8" height="8"/><rect x="72" y="88" width="8" height="8"/><rect x="80" y="88" width="8" height="8"/><rect x="112" y="88" width="8" height="8"/><rect x="136" y="88" width="8" height="8"/><rect x="144" y="88" width="8" height="8"/><rect x="152" y="88" width="8" height="8"/><rect x="168" y="88" width="8" height="8"/><rect x="16" y="96" width="8" height="8"/><rect x="32" y="96" width="8" height="8"/><rect x="48" y="96" width="8" height="8"/><rect x="64" y="96" width="8" height="8"/><rect x="112" y="96" width="8" height="8"/><rect x="136" y="96" width="8" height="8"/><rect x="144" y="96" width="8" height="8"/><rect x="152" y="96" width="8" height="8"/><rect x="160" y="96" width="8" height="8"/><rect x="176" y="96" width="8" height="8"/><rect x="184" y="96" width="8" height="8"/><rect x="192" y="96" width="8" height="8"/><rect x="200" y="96" width="8" height="8"/><rect x="208" y="96" width="8" height="8"/><rect x="16" y="104" width="8" height="8"/><rect x="80" y="104" width="8" height="8"/><rect x="88" y="104" width="8" height="8"/><rect x="96" y="104" width="8" height="8"/><rect x="104" y="104" width="8" height="8"/><rect x="112" y="104" width="8" height="8"/><rect x="152" y="104" width="8" height="8"/><rect x="160" y="104" width="8" height="8"/><rect x="184" y="104" width="8" height="8"/><rect x="24" y="112" width="8" height="8"/><rect x="32" y="112" width="8" height="8"/><rect x="40" y="112" width="8" height="8"/><rect x="64" y="112" width="8" height="8"/><rect x="72" y="112" width="8" height="8"/><rect x="80" y="112" width="8" height="8"/><rect x="88" y="112" width="8" height="8"/><rect x="104" y="112" width="8" height="8"/><rect x="128" y="112" width="8" height="8"/><rect x="152" y="112" width="8" height="8"/><rect x="160" y="112" width="8" height="8"/><rect x="200" y="112" width="8" height="8"/><rect x="208" y="112" width="8" height="8"/><rect x="16" y="120" width="8" height="8"/><rect x="32" y="120" width="8" height="8"/><rect x="48" y="120" width="8" height="8"/><rect x="80" y="120" width="8" height="8"/><rect x="88" y="120" width="8" height="8"/><rect x="120" y="120" width="8" height="8"/><rect x="128" y="120" width="8" height="8"/><rect x="136" y="120" width="8" height="8"/><rect x="160" y="120" width="8" height="8"/><rect x="184" y="120" width="8" height="8"/><rect x="192" y="120" width="8" height="8"/><rect x="24" y="128" width="8" height="8"/><rect x="56" y="128" width="8" height="8"/><rect x="64" y="128" width="8" height="8"/><rect x="72" y="128" width="8" height="8"/><rect x="80" y="128" width="8" height="8"/><rect x="88" y="128" width="8" height="8"/><rect x="96" y="128" width="8" height="8"/><rect x="120" y="128" width="8" height="8"/><rect x="128" y="128" width="8" height="8"/><rect x="160" y="128" width="8" height="8"/><rect x="168" y="128" width="8" height="8"/><rect x="184" y="128" width="8" height="8"/><rect x="200" y="128" width="8" height="8"/><rect x="208" y="128" width="8" height="8"/><rect x="16" y="136" width="8" height="8"/><rect x="56" y="136" width="8" height="8"/><rect x="112" y="136" width="8" height="8"/><rect x="128" y="136" width="8" height="8"/><rect x="168" y="136" width="8" height="8"/><rect x="200" y="136" width="8" height="8"/><rect x="16" y="144" width="8" height="8"/><rect x="24" y="144" width="8" height="8"/><rect x="48" y="144" width="8" height="8"/><rect x="64" y="144" width="8" height="8"/><rect x="72" y="144" width="8" height="8"/><rect x="80" y="144" width="8" height="8"/><rect x="88" y="144" width="8" height="8"/><rect x="120" y="144" width="8" height="8"/><rect x="128" y="144" width="8" height="8"/><rect x="136" y="144" width="8" height="8"/><rect x="144" y="144" width="8" height="8"/><rect x="152" y="144" width="8" height="8"/><rect x="160" y="144" width="8" height="8"/><rect x="184" y="144" width="8" height="8"/><rect x="88" y="152" width="8" height="8"/><rect x="120" y="152" width="8" height="8"/><rect x="152" y="152" width="8" height="8"/><rect x="160" y="152" width="8" height="8"/><rect x="168" y="152" width="8" height="8"/><rect x="192" y="152" width="8" height="8"/><rect x="200" y="152" width="8" height="8"/><rect x="16" y="160" width="8" height="8"/><rect x="24" y="160" width="8" height="8"/><rect x="32" y="160" width="8" height="8"/><rect x="40" y="160" width="8" height="8"/><rect x="48" y="160" width="8" height="8"/><rect x="56" y="160" width="8" height="8"/><rect x="64" y="160" width="8" height="8"/><rect x="80" y="160" width="8" height="8"/><rect x="104" y="160" width="8" height="8"/><rect x="112" y="160" width="8" height="8"/><rect x="128" y="160" width="8" height="8"/><rect x="144" y="160" width="8" height="8"/><rect x="168" y="160" width="8" height="8"/><rect x="184" y="160" width="8" height="8"/><rect x="200" y="160" width="8" height="8"/><rect x="16" y="168" width="8" height="8"/><rect x="64" y="168" width="8" height="8"/><rect x="80" y="168" width="8" height="8"/><rect x="88" y="168" width="8" height="8"/><rect x="96" y="168" width="8" height="8"/><rect x="104" y="168" width="8" height="8"/><rect x="120" y="168" width="8" height="8"/><rect x="144" y="168" width="8" height="8"/><rect x="160" y="168" width="8" height="8"/><rect x="176" y="168" width="8" height="8"/><rect x="184" y="168" width="8" height="8"/><rect x="200" y="168" width="8" height="8"/><rect x="208" y="168" width="8" height="8"/><rect x="16" y="176" width="8" height="8"/><rect x="32" y="176" width="8" height="8"/><rect x="40" y="176" width="8" height="8"/><rect x="48" y="176" width="8" height="8"/><rect x="64" y="176" width="8" height="8"/><rect x="80" y="176" width="8" height="8"/><rect x="88" y="176" width="8" height="8"/><rect x="104" y="176" width="8" height="8"/><rect x="128" y="176" width="8" height="8"/><rect x="144" y="176" width="8" height="8"/><rect x="152" y="176" width="8" height="8"/><rect x="160" y="176" width="8" height="8"/><rect x="176" y="176" width="8" height="8"/><rect x="192" y="176" width="8" height="8"/><rect x="16" y="184" width="8" height="8"/><rect x="32" y="184" width="8" height="8"/><rect x="40" y="184" width="8" height="8"/><rect x="48" y="184" width="8" height="8"/><rect x="64" y="184" width="8" height="8"/><rect x="96" y="184" width="8" height="8"/><rect x="104" y="184" width="8" height="8"/><rect x="112" y="184" width="8" height="8"/><rect x="128" y="184" width="8" height="8"/><rect x="136" y="184" width="8" height="8"/><rect x="152" y="184" width="8" height="8"/><rect x="160" y="184" width="8" height="8"/><rect x="184" y="184" width="8" height="8"/><rect x="192" y="184" width="8" height="8"/><rect x="208" y="184" width="8" height="8"/><rect x="16" y="192" width="8" height="8"/><rect x="32" y="192" width="8" height="8"/><rect x="40" y="192" width="8" height="8"/><rect x="48" y="192" width="8" height="8"/><rect x="64" y="192" width="8" height="8"/><rect x="88" y="192" width="8" height="8"/><rect x="96" y="192" width="8" height="8"/><rect x="112" y="192" width="8" height="8"/><rect x="120" y="192" width="8" height="8"/><rect x="136" y="192" width="8" height="8"/><rect x="144" y="192" width="8" height="8"/><rect x="152" y="192" width="8" height="8"/><rect x="168" y="192" width="8" height="8"/><rect x="176" y="192" width="8" height="8"/><rect x="200" y="192" width="8" height="8"/><rect x="208" y="192" width="8" height="8"/><rect x="16" y="200" width="8" height="8"/><rect x="64" y="200" width="8" height="8"/><rect x="80" y="200" width="8" height="8"/><rect x="88" y="200" width="8" height="8"/><rect x="120" y="200" width="8" height="8"/><rect x="128" y="200" width="8" height="8"/><rect x="136" y="200" width="8" height="8"/><rect x="168" y="200" width="8" height="8"/><rect x="184" y="200" width="8" height="8"/><rect x="208" y="200" width="8" height="8"/><rect x="16" y="208" width="8" height="8"/><rect x="24" y="208" width="8" height="8"/><rect x="32" y="208" width="8" height="8"/><rect x="40" y="208" width="8" height="8"/><rect x="48" y="208" width="8" height="8"/><rect x="56" y="208" width="8" height="8"/><rect x="64" y="208" width="8" height="8"/><rect x="80" y="208" width="8" height="8"/><rect x="104" y="208" width="8" height="8"/><rect x="112" y="208" width="8" height="8"/><rect x="120" y="208" width="8" height="8"/><rect x="136" y="208" width="8" height="8"/><rect x="152" y="208" width="8" height="8"/><rect x="160" y="208" width="8" height="8"/><rect x="200" y="208" width="8" height="8"/><rect x="208" y="208" width="8" height="8"/></g></svg><span class="qr-corner tl"></span><span class="qr-corner tr"></span><span class="qr-corner bl"></span><span class="qr-corner br"></span></div>
+            <div class="qr-hint"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7 12h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>用旧设备扫描此码</div>
+            <div class="qr-sub">二维码 5 分钟内有效 · 仅本地可见 · 不上传服务器</div>
+          </div>
+
+          <div class="migrate-alt"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V6.5A1.5 1.5 0 016.5 5H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>粘贴身份证迁移包或导入文件</div>
+
+          <div class="recover-note"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 2.6v5.8c0 4.4-2.7 7.7-7 9.6-4.3-1.9-7-5.2-7-9.6V5.6L12 3z" stroke="currentColor" stroke-width="1.8"/></svg>旧设备会显示确认页，本人同意后才用根身份签发新身份证；新证件包含新设备和新功能字段，迁移时旧机私钥会被擦除。</div>
+
+          <div class="mini-steps">
+            <div class="mini-step"><span class="n">01</span><span>旧设备确认：用根身份<b>签名新版身份证</b>，两台设备直传</span></div>
+            <div class="mini-step"><span class="n">02</span><span>新设备校验：<b>签名有效</b>且根身份 ID 未变</span></div>
+            <div class="mini-step"><span class="n">03</span><span>仅同步联系人名片；<b>聊天记录、文件、本机缓存不迁移</b></span></div>
+          </div>
+          <div class="info-note" style="margin-top:9px"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16v11H9l-5 3.5V7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 11h8M8 14.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>迁移完成后旧机私钥已擦除，不能再用同一 UID 签名；新设备从空白会话开始，旧设备聊天记录保留。</div>
+
+          <div class="bottom-zone">
+            <div class="primary-btn soft" style="opacity:.92"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12h12M12 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>等待旧设备确认传输…</div>
+            <div class="ghost-btn">没有旧设备？改为新建身份</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="caption"><div class="caption-num">02</div><div><div class="caption-title">新设备 · 两台设备直传身份证</div><div class="caption-desc">只传身份与联系人名片；迁移时搬走私钥并擦除旧机，聊天记录不迁移</div></div></div>
+    </div>
+
+    <!-- ===== 03 DONE AUTO UPDATE ===== -->
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span class="time">11:34</span><div class="status-icons"><svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg><svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg><svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg></div></div>
+        <div class="page-head">
+          <div class="back-btn"></div>
+          <div class="sub-title" style="text-align:center;padding-right:34px">身份证已更新</div>
+        </div>
+        <div class="done-body">
+          <div class="done-hero">
+            <div class="success-ring"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 12.5l3.6 3.6 7.4-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="done-title">身份证已自动更新</div>
+            <div class="done-sub">旧设备已签发新版本，本机校验通过<br>旧机私钥已擦除 · 聊天记录未迁移</div>
+          </div>
+
+          <div class="uid-match-card">
+            <div class="uid-match-top"><div class="uid-match-title"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 12h6M8 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>永久身份根 ID</div><span class="match-chip"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>未变化</span></div>
+            <div class="uid-short">ROOT  7K2M-9QXA-4V8R-2T6P-9H3N
+CARD  v2 → v3 · 字段已更新 · 签名有效</div>
+          </div>
+
+          <div class="update-card">
+            <div class="update-row"><div class="up-ico green"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 12h6M8 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="up-main"><div class="up-title">身份证版本</div><div class="up-sub">v2 → v3 · 根身份 ID 不变 · 重新签名</div></div><span class="up-state">已签发</span></div>
+            <div class="update-row"><div class="up-ico"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="6" width="16" height="12" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 18v2M16 18v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="up-main"><div class="up-title">设备字段</div><div class="up-sub">vivo X200s → iQOO 13 · Android 15</div></div><span class="up-state">已更新</span></div>
+            <div class="update-row"><div class="up-ico green"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></div><div class="up-main"><div class="up-title">功能字段</div><div class="up-sub">新增大文件直传 · 离线队列 v2</div></div><span class="up-state">已更新</span></div>
+            <div class="update-row"><div class="up-ico amber"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8.5" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 19c.6-3.2 2.8-5 5.2-5s4.6 1.8 5.2 5M16 7.5h4M16 11.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="up-main"><div class="up-title">好友端资料</div><div class="up-sub">逐个直连好友 IP 发送 · 12 位待直连</div></div><span class="up-state wait">待直连</span></div>
+          </div>
+
+          <div class="done-note"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4.5M12 15.8v.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>旧机私钥已擦除，同一身份仅 1 份。好友下次直连时，新设备按联系人里的 IP 直接发送新身份证、公网 IP 和电话。</div>
+
+          <div class="bottom-zone">
+            <div class="primary-btn">进入 My Chat</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="caption"><div class="caption-num">03</div><div><div class="caption-title">新设备生效 · 直连好友 IP 发送</div><div class="caption-desc">旧机私钥擦除；新 IP 与电话在新设备逐一连接好友 IP 时直接发送</div></div></div>
+    </div>
+
+    <!-- ===== 04 CONTACT VIEW ===== -->
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span class="time">11:35</span><div class="status-icons"><svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg><svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg><svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg></div></div>
+        <div class="page-head">
+          <div class="back-btn"><svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5L8 12l6.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="sub-title">联系人身份证</div>
+          <div class="head-dots"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="19" cy="12" r="1.85"/></svg></div>
+        </div>
+        <div class="contact-body">
+          <div class="contact-hero">
+            <div class="avatar av-teal">林</div>
+            <div class="c-main">
+              <div class="c-name">林小北<span class="verified-chip"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 2.6v5.8c0 4.4-2.7 7.7-7 9.6-4.3-1.9-7-5.2-7-9.6V5.6L12 3z" stroke="currentColor" stroke-width="2"/><path d="M8.6 12.2l2.2 2.2 4.6-4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>安全码已核对</span></div>
+              <div class="c-status"><span class="dot"></span>直连中 · 端到端加密</div>
+              <div class="c-sub">iQOO 13 · 身份证 v3 已自动验证</div>
+            </div>
+          </div>
+
+          <div class="uid-card compact">
+            <div class="uid-head">
+              <div class="uid-title"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 12h6M8 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>对方身份证<span class="len">v3 · 328 位</span></div>
+              <span class="match-chip"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>签名有效</span>
+            </div>
+            <div class="uid-value" style="font-size:8.8px;line-height:1.68;padding:9px 10px">MCID3.7K2M9QXA4V8R2T6P9H3N5C7W2D6F8J4L6B9X3Z
+5Q8M2K7W4V5T9R3N6P2C8H4J7L7Q5W9K3M4V9R2T6P9H
+3N5C7W2D6F8J4L7Q5W9K3M4V9R2T6P9H3N5C7W2D6F8J4L...</div>
+            <div class="id-fields" style="margin-top:7px">
+              <div class="id-field"><div class="k"><i></i>根身份 ID · 未变</div><div class="v mono">7K2M-9QXA-4V8R-2T6P</div></div>
+              <div class="id-field"><div class="k"><i class="g"></i>当前设备</div><div class="v">iQOO 13 · Android 15</div></div>
+              <div class="id-field"><div class="k"><i class="g"></i>公网 IP · 自动更新</div><div class="v mono">203.0.113.5</div></div>
+              <div class="id-field"><div class="k"><i class="g"></i>电话 · 自动更新</div><div class="v">+86 138 **** 8000</div></div>
+              <div class="id-field"><div class="k"><i class="g"></i>功能能力</div><div class="v">6 项 · 大文件直传</div></div>
+              <div class="id-field"><div class="k"><i class="g"></i>签名校验</div><div class="v" style="color:#58dba9">Ed25519 有效 · v3</div></div>
+            </div>
+          </div>
+
+          <div class="timeline-card">
+            <div class="section-label" style="padding-bottom:8px">身份证变更记录<span class="auto"><i></i>已同步</span></div>
+            <div class="timeline-item">
+              <div class="sync-time">15:42</div>
+              <div class="t-ico"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 12h6M8 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div class="t-main"><div class="t-title">新身份证已签发</div><div class="t-sub">v2 → v3 · 根身份 ID 未变 · 签名有效</div></div>
+            </div>
+            <div class="timeline-item">
+              <div class="sync-time">15:42</div>
+              <div class="t-ico green"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></div>
+              <div class="t-main"><div class="t-title">设备、公网 IP 与电话已更新</div><div class="t-sub">vivo X200s → iQOO 13；IP 203.0.113.5；电话 +86 138 **** 8000</div><div class="feature-row"><span class="feature-pill">大文件直传</span><span class="feature-pill">离线队列 v2</span></div></div>
+            </div>
+            <div class="timeline-item" style="padding-bottom:10px">
+              <div class="sync-time">15:42</div>
+              <div class="t-ico green"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 2.6v5.8c0 4.4-2.7 7.7-7 9.6-4.3-1.9-7-5.2-7-9.6V5.6L12 3z" stroke="currentColor" stroke-width="1.8"/><path d="M8.6 12.2l2.2 2.2 4.6-4.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="t-main"><div class="t-title">安全码未变化</div><div class="t-sub">仍为原身份，无需重新核对</div></div>
+            </div>
+          </div>
+
+          <div class="chat-notice-card">
+            <div class="cn-ico"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4l8.5 15h-17L12 4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.6v.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+            <div><div class="cn-title">聊天页系统提示</div><div class="cn-sub">“对方更新了身份证（v3），根身份 ID 未变，签名有效。公网 IP 与电话已更新，你的聊天记录仍保留在本机。”</div></div>
+          </div>
+
+          <div class="info-note"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 2.6v5.8c0 4.4-2.7 7.7-7 9.6-4.3-1.9-7-5.2-7-9.6V5.6L12 3z" stroke="currentColor" stroke-width="1.8"/></svg>身份证只含公开信息；公网 IP 与电话仅在直连时同步给好友，不经过服务器；聊天记录不随换机迁移。</div>
+
+          <div class="bottom-zone">
+            <div class="ghost-btn"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5h16v11H9l-5 3.5v-14.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>发消息</div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+      <div class="caption"><div class="caption-num">04</div><div><div class="caption-title">好友视角 · 自动更新 IP 与电话</div><div class="caption-desc">根身份未变、签名有效；对方的公网 IP 与电话在下次直连时自动更新到本机</div></div></div>
+    </div>
+  </div>
+
+  <div class="footnote">My Chat · <b>代码层传输模型</b> · 好友资料更新 = 直连对方 IP 发送签名包；迁移 = 私钥搬到新机并擦除旧机</div>
+</div>
+</body>
+</html>

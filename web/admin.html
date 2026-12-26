@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>站长工作台 · TiuTiu 私信</title>
+<meta name="description" content="TiuTiu 免登录私信站长工作台。">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#08090c">
+<link rel="icon" type="image/png" sizes="32x32" href="https://tt.natity.org/assets/favicon-32.png">
+<link rel="stylesheet" href="https://natity.org/assets/site.css?v=20261220g">
+<link rel="stylesheet" href="/mychat/style.css?v=20261226a">
+</head>
+<body class="mc-body adm-body">
+
+<div class="topbar">
+  <div class="shell topbar-in">
+    <a class="brand" href="https://natity.org/">
+      <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <linearGradient id="ring_a" gradientUnits="userSpaceOnUse" x1="90" y1="90" x2="422" y2="422">
+            <stop offset="0" stop-color="#7cb0ff"/><stop offset="1" stop-color="#4c8dff"/>
+          </linearGradient>
+          <linearGradient id="ink_a" gradientUnits="userSpaceOnUse" x1="160" y1="140" x2="352" y2="372">
+            <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe2ff"/>
+          </linearGradient>
+        </defs>
+        <path d="M256 78 A178 178 0 1 1 176 96" fill="none" stroke="url(#ring_a)" stroke-width="16" stroke-linecap="round" opacity="0.85"/>
+        <path d="M186 372 V156" stroke="url(#ink_a)" stroke-width="48" stroke-linecap="round"/>
+        <path d="M326 372 V156" stroke="url(#ink_a)" stroke-width="48" stroke-linecap="round"/>
+        <path d="M186 156 L326 372" stroke="url(#ring_a)" stroke-width="48" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">TiuTiu</span><span class="brand-tag">站长工作台</span>
+    </a>
+    <nav class="nav">
+      <a href="/mychat/" target="_blank" rel="noopener">访客页面</a>
+      <a href="/">下载站</a>
+      <a href="https://natity.org/">官网</a>
+    </nav>
+    <div class="topbar-right">
+      <button type="button" class="nav-status" id="lockBtn" title="清除本机保存的站长密钥">锁定</button>
+      <button type="button" class="nav-status" id="soundBtn" title="新消息提示音"><i></i><span id="soundLabel">提示音 开</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="adm-wrap">
+  <aside class="adm-panel adm-sidebar" aria-label="访客会话列表">
+    <div class="adm-side-head">
+      <div class="adm-side-title">
+        <h2>访客会话</h2>
+        <span class="adm-unread-pill" id="unreadPill">未读 0</span>
+      </div>
+      <input class="adm-search" id="searchInput" type="search" placeholder="搜索昵称、设备码、IP…" autocomplete="off">
+      <div class="adm-filters" role="tablist" aria-label="筛选会话">
+        <button type="button" class="adm-filter on" data-filter="all">全部</button>
+        <button type="button" class="adm-filter" data-filter="unread">未读</button>
+        <button type="button" class="adm-filter" data-filter="online">在线</button>
+      </div>
+    </div>
+    <div class="adm-threads" id="threadList">
+      <div class="adm-list-empty">正在加载会话…</div>
+    </div>
+  </aside>
+
+  <section class="adm-panel adm-chat" id="chatPanel" aria-label="对话详情">
+    <div class="adm-chat-empty">
+      <div class="mc-empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
+      </div>
+      <h2>选择一位访客</h2>
+      <p>左侧按设备记录每一位来访者。<br>同一台设备再次打开页面，会回到原来的会话。</p>
+    </div>
+
+    <div class="adm-chat-live">
+      <header class="adm-chat-head">
+        <button type="button" class="adm-back" id="backBtn" aria-label="返回会话列表">‹</button>
+        <div class="mc-avatar" id="chatAvatar" aria-hidden="true">访</div>
+        <div class="adm-chat-title">
+          <h2><span id="chatName">—</span><code id="chatCode"></code><span class="mc-status-dot" id="chatOnlineDot"></span></h2>
+          <p><span id="chatMetaLine"></span></p>
+        </div>
+        <div class="adm-chat-actions">
+          <button type="button" class="adm-chip-btn" id="infoBtn">设备记录</button>
+          <button type="button" class="adm-chip-btn" id="renameBtn">改备注</button>
+          <button type="button" class="adm-chip-btn danger" id="blockBtn">屏蔽</button>
+        </div>
+      </header>
+
+      <div class="adm-device" id="deviceStrip">
+        <div class="adm-device-item"><span>识别方式</span><b id="devMatch">—</b></div>
+        <div class="adm-device-item"><span>访问次数</span><b id="devVisits">—</b></div>
+        <div class="adm-device-item"><span>首次访问</span><b id="devFirst">—</b></div>
+        <div class="adm-device-item"><span>最近 IP</span><b id="devIp">—</b></div>
+      </div>
+      <div class="adm-device-more" id="deviceMore">
+        <div class="adm-device-grid" id="deviceDetail"></div>
+        <div class="adm-visits">
+          <h4>最近访问记录</h4>
+          <div id="visitList"></div>
+        </div>
+      </div>
+
+      <div class="adm-messages" id="adminMessages" role="log" aria-live="polite"></div>
+      <div class="adm-blocked-tip" id="blockedTip">该访客已被屏蔽，对方无法继续发送消息；你可以点击右上角「解除屏蔽」恢复。</div>
+
+      <form class="adm-composer" id="adminComposer" autocomplete="off">
+        <textarea id="adminInput" rows="1" maxlength="2000" placeholder="回复访客，Enter 发送，Shift+Enter 换行" aria-label="回复内容"></textarea>
+        <button type="submit" class="mc-send" id="adminSend">
+          <span>回复</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+        </button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<div class="adm-gate" id="gate">
+  <div class="adm-gate-card">
+    <div class="mc-empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </div>
+    <h2>站长工作台</h2>
+    <p>输入站长密钥后查看访客会话。密钥只保存在这台设备，不会显示在网址里。</p>
+    <input id="gateKey" type="password" placeholder="站长密钥" autocomplete="off" spellcheck="false">
+    <button type="button" id="gateEnter">进入工作台</button>
+    <div class="adm-gate-err" id="gateErr"></div>
+  </div>
+</div>
+
+<dialog class="mc-dialog" id="renameDialog">
+  <div class="mc-dialog-body">
+    <h3>修改访客备注</h3>
+    <p>只影响站长工作台里显示的昵称，访客本人页面也会同步显示。</p>
+    <input id="renameInput" type="text" maxlength="24" placeholder="给这位访客起个名字" autocomplete="off">
+    <div class="mc-dialog-actions">
+      <button type="button" id="renameCancel">取消</button>
+      <button type="button" class="primary" id="renameSave">保存</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="/mychat/admin.js?v=20261226a" defer></script>
+</body>
+</html>

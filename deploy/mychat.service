@@ -1,0 +1,25 @@
+[Unit]
+Description=TiuTiu mychat anonymous messaging
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mychat
+Environment=MYCHAT_HOST=127.0.0.1
+Environment=MYCHAT_PORT=8012
+Environment=MYCHAT_DB=/var/lib/mychat/mychat.db
+Environment=MYCHAT_TRUST_PROXY=1
+EnvironmentFile=/etc/mychat.env
+ExecStart=/usr/bin/python3 /opt/mychat/server.py
+User=www-data
+Group=www-data
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+Restart=always
+RestartSec=3
+StandardOutput=append:/var/log/mychat.log
+StandardError=append:/var/log/mychat.log
+
+[Install]
+WantedBy=multi-user.target

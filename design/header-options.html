@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>My Chat · 首页右上角方案</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased;}
+  html,body{width:1640px;height:560px;overflow:hidden;}
+  body{font-family:"Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;background:#060b15;color:#eef4ff;}
+  .board{
+    position:relative;width:1640px;height:560px;overflow:hidden;padding:36px 60px 0;
+    background:
+      radial-gradient(760px 420px at 12% 0%,rgba(43,104,255,.20),transparent 64%),
+      radial-gradient(700px 420px at 90% 95%,rgba(70,70,255,.13),transparent 66%),
+      linear-gradient(160deg,#060b16 0%,#081120 46%,#060b15 100%);
+  }
+  .board::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(120,160,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.03) 1px,transparent 1px);
+    background-size:52px 52px;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.7),rgba(0,0,0,.1) 80%,transparent);
+  }
+  .top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;height:50px;}
+  .title-wrap{display:flex;align-items:center;gap:11px;}
+  .logo{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#4d97ff,#2563eb);box-shadow:0 8px 18px rgba(37,99,235,.32);}
+  .logo svg{width:20px;height:20px;}
+  .title{font-size:20px;font-weight:800;letter-spacing:.1px;}
+  .sub{font-size:10.5px;color:#8299bd;letter-spacing:1px;margin-top:2px;}
+  .hint{display:flex;align-items:center;gap:7px;font-size:11px;color:#9eb4d6;background:rgba(17,31,56,.72);border:1px solid rgba(118,156,230,.18);border-radius:999px;padding:7px 13px;}
+  .hint svg{width:13px;height:13px;color:#5ea0ff;}
+  .row{position:relative;z-index:3;display:flex;justify-content:center;gap:36px;margin-top:14px;}
+  .card{width:444px;border-radius:26px;padding:16px 16px 17px;background:linear-gradient(165deg,rgba(15,26,46,.92),rgba(10,18,32,.92));border:1px solid rgba(116,153,232,.16);box-shadow:0 20px 44px rgba(0,0,0,.28);}
+  .card.recommend{border-color:rgba(92,154,255,.42);box-shadow:0 20px 48px rgba(0,0,0,.30),0 0 0 1px rgba(82,141,255,.10),0 0 34px rgba(37,99,235,.12);}
+  .card-head{display:flex;align-items:center;gap:9px;height:38px;padding:0 3px;}
+  .letter{width:25px;height:25px;border-radius:9px;display:grid;place-items:center;background:rgba(75,147,255,.15);border:1px solid rgba(98,150,242,.25);color:#7db3ff;font-size:11px;font-weight:800;font-family:"DejaVu Sans Mono",monospace;flex:none;}
+  .card.recommend .letter{background:linear-gradient(145deg,#4f96ff,#2563eb);color:#fff;border-color:transparent;}
+  .card-title{font-size:13px;font-weight:700;color:#edf4ff;line-height:1.2;}
+  .card-desc{font-size:9.5px;color:#7b91b2;margin-top:3px;line-height:1.3;}
+  .tag{margin-left:auto;font-size:8.5px;font-weight:700;color:#8dc0ff;background:rgba(59,130,246,.16);border:1px solid rgba(90,145,255,.30);padding:3px 8px;border-radius:999px;flex:none;}
+  .crop{width:392px;height:238px;margin:10px auto 0;border-radius:24px;overflow:hidden;background:#070a0f;border:1px solid rgba(150,180,255,.12);box-shadow:0 16px 34px rgba(0,0,0,.34),inset 0 0 0 1px rgba(255,255,255,.03);display:flex;flex-direction:column;}
+  .statusbar{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:3px 21px 0;color:#f4f7fc;font-size:13px;font-weight:600;}
+  .status-icons{display:flex;align-items:center;gap:5px;}
+  .status-icons svg{height:12px;width:auto;display:block;}
+  .home-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:2px 16px 7px 19px;height:57px;}
+  .home-title{font-size:27px;font-weight:800;letter-spacing:.1px;line-height:1;}
+  .actions{display:flex;align-items:center;}
+  .ibtn{display:grid;place-items:center;flex:none;color:#dfe9f9;}
+  .ibtn svg{display:block;}
+  .search-wrap{flex:none;display:flex;align-items:center;padding:0 16px;margin-bottom:10px;}
+  .search-box{flex:1;height:44px;border-radius:22px;background:#1a1f28;display:flex;align-items:center;gap:9px;padding:0 14px;color:#8791a3;font-size:13px;}
+  .search-box svg{width:18px;height:18px;flex:none;}
+  .filter-row{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 17px;height:34px;}
+  .filter-left{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:#f4f7fc;}
+  .filter-left svg{width:14px;height:14px;color:#8791a3;}
+  .filter-btn{display:flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;background:#131923;border:1px solid rgba(255,255,255,.11);color:#8791a3;font-size:11px;}
+  .filter-btn svg{width:13px;height:13px;}
+
+  /* A · 胶囊组合 */
+  .variant-a .actions{height:36px;border-radius:18px;padding:0 2px;background:#101a2b;border:1px solid rgba(116,150,225,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.03);}
+  .variant-a .ibtn{width:34px;height:34px;}
+  .variant-a .plus{color:#dce8fb;}
+  .variant-a .plus svg{width:20px;height:20px;}
+  .variant-a .gear{color:#9cb0cf;}
+  .variant-a .gear svg{width:17px;height:17px;}
+  .variant-a .divider{width:1px;height:15px;background:rgba(255,255,255,.10);flex:none;}
+
+  /* B · 无边框双图标 */
+  .variant-b .actions{gap:12px;}
+  .variant-b .ibtn{width:34px;height:34px;}
+  .variant-b .plus{color:#dce8fb;}
+  .variant-b .plus svg{width:23px;height:23px;}
+  .variant-b .gear{color:#92a6c4;}
+  .variant-b .gear svg{width:19px;height:19px;}
+
+  /* C · 蓝色圆形加号 + 小齿轮 */
+  .variant-c .actions{gap:9px;}
+  .variant-c .plus{width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#5298ff,#2563eb);color:#fff;box-shadow:0 6px 14px rgba(37,99,235,.36),inset 0 1px 0 rgba(255,255,255,.24);}
+  .variant-c .plus svg{width:19px;height:19px;}
+  .variant-c .gear{width:32px;height:32px;border-radius:11px;color:#96aac8;background:transparent;}
+  .variant-c .gear svg{width:19px;height:19px;}
+  .footnote{position:absolute;left:60px;bottom:14px;z-index:3;font-size:9.5px;color:#445978;letter-spacing:.3px;}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="top">
+    <div class="title-wrap">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M5 6.5h14M5 17.5h14M8 6.5v11M16 6.5v11" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      <div><div class="title">首页右上角 · 图标优化</div><div class="sub">MY CHAT · HEADER ACTIONS · 3 OPTIONS</div></div>
+    </div>
+    <div class="hint"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4M12 15.5v.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>原版问题：加号过亮、齿轮带独立底框，两种图标语言不统一</div>
+  </div>
+
+  <div class="row">
+    <!-- A -->
+    <div class="card recommend variant-a">
+      <div class="card-head">
+        <div class="letter">A</div>
+        <div><div class="card-title">胶囊组合</div><div class="card-desc">两个图标收进同一个轻容器，主次有区别但风格统一</div></div>
+        <div class="tag">推荐</div>
+      </div>
+      <div class="crop">
+        <div class="statusbar"><span>11:33</span><div class="status-icons"><svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg><svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg><svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg></div></div>
+        <div class="home-head">
+          <div class="home-title">My Chat</div>
+          <div class="actions">
+            <div class="ibtn plus"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+            <div class="divider"></div>
+            <div class="ibtn gear"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.2l1.2 2.1 2.4.5.6 2.3 2 1.4-.6 2.3.6 2.3-2 1.4-.6 2.3-2.4.5L12 20.8l-1.2-2.1-2.4-.5-.6-2.3-2-1.4.6-2.3-.6-2.3 2-1.4.6-2.3 2.4-.5L12 3.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="search-wrap"><div class="search-box"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.7" stroke="currentColor" stroke-width="2"/><path d="M16.2 16.2L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>搜索所有消息</div></div>
+        <div class="filter-row"><div class="filter-left">全部信息<svg viewBox="0 0 24 24" fill="none"><path d="M7 9.5l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="filter-btn"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6S13.9 16 14.5 19M16 8.5h4.5M16 12h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>筛选联系人</div></div>
+      </div>
+    </div>
+
+    <!-- B -->
+    <div class="card variant-b">
+      <div class="card-head">
+        <div class="letter">B</div>
+        <div><div class="card-title">无边框双图标</div><div class="card-desc">两个都做纯图标，尺寸和线宽更接近，最像系统原生界面</div></div>
+      </div>
+      <div class="crop">
+        <div class="statusbar"><span>11:33</span><div class="status-icons"><svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg><svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg><svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg></div></div>
+        <div class="home-head">
+          <div class="home-title">My Chat</div>
+          <div class="actions">
+            <div class="ibtn plus"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></div>
+            <div class="ibtn gear"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.2l1.2 2.1 2.4.5.6 2.3 2 1.4-.6 2.3.6 2.3-2 1.4-.6 2.3-2.4.5L12 20.8l-1.2-2.1-2.4-.5-.6-2.3-2-1.4.6-2.3-.6-2.3 2-1.4.6-2.3 2.4-.5L12 3.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="search-wrap"><div class="search-box"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.7" stroke="currentColor" stroke-width="2"/><path d="M16.2 16.2L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>搜索所有消息</div></div>
+        <div class="filter-row"><div class="filter-left">全部信息<svg viewBox="0 0 24 24" fill="none"><path d="M7 9.5l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="filter-btn"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6S13.9 16 14.5 19M16 8.5h4.5M16 12h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>筛选联系人</div></div>
+      </div>
+    </div>
+
+    <!-- C -->
+    <div class="card variant-c">
+      <div class="card-head">
+        <div class="letter">C</div>
+        <div><div class="card-title">蓝色圆形加号 + 小齿轮</div><div class="card-desc">加号作为主操作更醒目，齿轮退为次级，层级最清楚</div></div>
+      </div>
+      <div class="crop">
+        <div class="statusbar"><span>11:33</span><div class="status-icons"><svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg><svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg><svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg></div></div>
+        <div class="home-head">
+          <div class="home-title">My Chat</div>
+          <div class="actions">
+            <div class="ibtn plus"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="ibtn gear"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.2l1.2 2.1 2.4.5.6 2.3 2 1.4-.6 2.3.6 2.3-2 1.4-.6 2.3-2.4.5L12 20.8l-1.2-2.1-2.4-.5-.6-2.3-2-1.4.6-2.3-.6-2.3 2-1.4.6-2.3 2.4-.5L12 3.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="search-wrap"><div class="search-box"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.7" stroke="currentColor" stroke-width="2"/><path d="M16.2 16.2L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>搜索所有消息</div></div>
+        <div class="filter-row"><div class="filter-left">全部信息<svg viewBox="0 0 24 24" fill="none"><path d="M7 9.5l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="filter-btn"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6S13.9 16 14.5 19M16 8.5h4.5M16 12h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>筛选联系人</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="footnote">My Chat · 设计阶段示意 · 仅调整首页右上角图标样式</div>
+</div>
+</body>
+</html>

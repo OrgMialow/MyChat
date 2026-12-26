@@ -1,0 +1,9 @@
+# build output & caches
+android-native/build/
+android-native/keys/
+*.idsig
+__pycache__/
+*.pyc
+# old release artifacts (latest 5.2.3 kept in site/download)
+android-native/MyChat-*.apk
+mysite-test/

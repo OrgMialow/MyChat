@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Chat · 首页与首次启动设计稿</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased;}
+  html,body{width:1920px;height:1200px;overflow:hidden;}
+  body{
+    font-family:"Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;
+    background:#060b15;color:#eef4ff;
+  }
+  .board{
+    position:relative;width:1920px;height:1200px;overflow:hidden;padding:44px 64px 0;
+    background:
+      radial-gradient(980px 520px at 12% 0%,rgba(43,104,255,.20),transparent 64%),
+      radial-gradient(900px 560px at 92% 92%,rgba(70,70,255,.13),transparent 66%),
+      radial-gradient(680px 420px at 50% 45%,rgba(22,90,200,.08),transparent 70%),
+      linear-gradient(160deg,#060b16 0%,#081120 46%,#060b15 100%);
+  }
+  .board::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(120,160,255,.032) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(120,160,255,.032) 1px,transparent 1px);
+    background-size:56px 56px;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.12) 78%,transparent);
+  }
+
+  .topbar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;height:70px;}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand-logo{
+    width:48px;height:48px;border-radius:15px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#4d97ff,#2563eb 72%);
+    box-shadow:0 10px 26px rgba(37,99,235,.36),inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .brand-logo svg{width:27px;height:27px;}
+  .brand-name{font-size:25px;font-weight:800;letter-spacing:.1px;line-height:1.12;}
+  .brand-sub{font-size:11.5px;color:#879ec2;letter-spacing:1.3px;margin-top:3px;text-transform:uppercase;}
+  .top-meta{display:flex;align-items:center;gap:9px;}
+  .meta-pill{
+    display:flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:999px;
+    background:rgba(17,31,56,.72);border:1px solid rgba(118,156,230,.18);
+    color:#a8bbdb;font-size:11.5px;letter-spacing:.25px;
+  }
+  .meta-pill svg{width:13px;height:13px;color:#5ea0ff;}
+  .meta-pill .dot{width:5px;height:5px;border-radius:50%;background:#3ddc97;box-shadow:0 0 0 3px rgba(61,220,151,.12);}
+
+  .stage{position:relative;z-index:4;display:flex;justify-content:center;gap:38px;margin-top:18px;}
+  .phone-wrap{width:412px;display:flex;flex-direction:column;align-items:center;}
+  .phone{
+    width:412px;height:866px;padding:10px;border-radius:56px;position:relative;
+    background:linear-gradient(150deg,#1a2233 0%,#070a11 32%,#05070c 72%,#151c2b 100%);
+    box-shadow:
+      0 40px 86px rgba(0,0,0,.62),
+      0 0 0 1px rgba(150,180,255,.10),
+      0 0 64px rgba(37,99,235,.10),
+      inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  .phone::before{content:"";position:absolute;right:-3px;top:180px;width:3px;height:74px;border-radius:0 3px 3px 0;background:#1a2130;}
+  .phone::after{content:"";position:absolute;right:-3px;top:274px;width:3px;height:42px;border-radius:0 3px 3px 0;background:#161c29;}
+  .screen{
+    width:392px;height:846px;border-radius:46px;overflow:hidden;position:relative;
+    display:flex;flex-direction:column;background:var(--bg);color:var(--text);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+    transition:background .2s;
+  }
+  .screen.dark{
+    --bg:#070a0f; --text:#f4f7fc; --muted:#8791a3; --muted2:#677283;
+    --search:#1a1f28; --surface:#111722; --surface2:#151c28;
+    --border:rgba(255,255,255,.075); --divider:rgba(255,255,255,.065);
+    --chip:#131923; --chip-border:rgba(255,255,255,.11);
+    --accent:#4b93ff; --accent-soft:rgba(75,147,255,.15); --accent-border:rgba(92,154,255,.45);
+    --statusbar:#f4f7fc;
+  }
+  .screen.light{
+    --bg:#f4f6fa; --text:#111827; --muted:#6b778b; --muted2:#8a94a5;
+    --search:#e9edf5; --surface:#ffffff; --surface2:#eef2f8;
+    --border:rgba(16,24,40,.085); --divider:rgba(16,24,40,.075);
+    --chip:#ffffff; --chip-border:rgba(16,24,40,.11);
+    --accent:#2563eb; --accent-soft:rgba(37,99,235,.10); --accent-border:rgba(37,99,235,.42);
+    --statusbar:#111827;
+  }
+  .statusbar{
+    height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:3px 21px 0;color:var(--statusbar);font-size:13px;font-weight:600;position:relative;z-index:10;
+  }
+  .status-icons{display:flex;align-items:center;gap:5px;}
+  .status-icons svg{height:12px;width:auto;display:block;}
+  .homebar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:118px;height:4px;border-radius:4px;background:var(--text);opacity:.62;z-index:30;}
+
+  /* ---------- home header ---------- */
+  .home-head{
+    flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:2px 16px 7px 19px;height:57px;
+  }
+  .home-title{font-size:27px;font-weight:800;letter-spacing:.1px;line-height:1;}
+  .head-actions{display:flex;align-items:center;gap:4px;}
+  .head-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--text);}
+  .head-btn.more{width:36px;height:36px;border-radius:50%;border:1px solid var(--surface);background:transparent;color:var(--text);}
+  .head-btn.more svg{width:24px;height:24px;display:block;}
+  .search-wrap{flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;margin-bottom:10px;}
+  .search-box{
+    flex:1;height:44px;border-radius:22px;background:var(--search);
+    display:flex;align-items:center;gap:9px;padding:0 14px;color:var(--muted);
+    border:1.5px solid transparent;
+  }
+  .search-box svg{width:18px;height:18px;flex:none;}
+  .search-box .placeholder{font-size:13px;letter-spacing:.1px;}
+  .search-box .query{font-size:13.5px;color:var(--text);font-weight:500;}
+  .search-box .caret{width:1.5px;height:16px;background:var(--accent);border-radius:1px;margin-left:1px;}
+  .search-box .clear{margin-left:auto;width:18px;height:18px;border-radius:50%;background:var(--muted2);color:var(--bg);display:grid;place-items:center;flex:none;}
+  .search-box .clear svg{width:10px;height:10px;}
+  .search-box.active{background:var(--surface);border-color:var(--accent-border);box-shadow:0 0 0 3px var(--accent-soft);color:var(--accent);}
+  .cancel-link{font-size:12.5px;color:var(--accent);font-weight:600;padding:0 1px;flex:none;}
+
+  .filter-row{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 17px;height:34px;margin-bottom:5px;}
+  .filter-left{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--text);}
+  .filter-left svg{width:14px;height:14px;color:var(--muted);}
+  .contact-filter-btn{
+    display:flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;
+    background:var(--chip);border:1px solid var(--chip-border);color:var(--muted);
+    font-size:11px;font-weight:500;
+  }
+  .contact-filter-btn svg{width:13px;height:13px;}
+  .contact-filter-btn .mini-count{font-size:9px;color:var(--accent);background:var(--accent-soft);padding:1px 5px;border-radius:999px;margin-left:1px;}
+
+  /* ---------- conversation rows ---------- */
+  .conv-list{flex:1;overflow:hidden;}
+  .conv-item{
+    position:relative;display:flex;align-items:center;gap:11px;height:86px;padding:0 16px 0 21px;
+  }
+  .conv-item::after{content:"";position:absolute;left:84px;right:16px;bottom:0;height:1px;background:var(--divider);}
+  .conv-item:last-child::after{display:none;}
+  .unread-dot{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:6.5px;height:6.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .avatar{
+    width:50px;height:50px;border-radius:50%;flex:none;display:grid;place-items:center;
+    color:#fff;font-weight:800;font-size:18px;position:relative;
+    box-shadow:0 7px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.24);
+  }
+  .avatar svg{width:25px;height:25px;}
+  .avatar.sm{width:42px;height:42px;font-size:15px;}
+  .avatar.sm svg{width:21px;height:21px;}
+  .av-blue{background:linear-gradient(145deg,#66a7ff 0%,#2f6df2 60%,#2457d8 100%);}
+  .av-teal{background:linear-gradient(145deg,#45dcc9 0%,#12a594 65%,#0c8579 100%);}
+  .av-indigo{background:linear-gradient(145deg,#8e8cff 0%,#5b54e8 65%,#4640c7 100%);}
+  .av-amber{background:linear-gradient(145deg,#ffc56c 0%,#e5962f 65%,#c77718 100%);}
+  .av-rose{background:linear-gradient(145deg,#ff9bae 0%,#ef5d7e 65%,#cf3c60 100%);}
+  .av-slate{background:linear-gradient(145deg,#7b8ca9 0%,#4d5d78 65%,#3b4961 100%);}
+  .conv-main{flex:1;min-width:0;}
+  .conv-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .conv-name{font-size:15.5px;font-weight:650;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);}
+  .conv-time{font-size:11px;color:var(--muted2);flex:none;letter-spacing:.1px;}
+  .conv-preview{margin-top:5px;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;}
+  .conv-preview .lock{display:inline-block;vertical-align:-1px;width:11px;height:11px;margin-right:3px;color:var(--muted2);}
+  .conv-meta{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;height:37px;flex:none;}
+  .conv-status{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:500;letter-spacing:.2px;}
+  .conv-status .sdot{width:5px;height:5px;border-radius:50%;}
+  .conv-status.direct{color:#35c997;}
+  .conv-status.direct .sdot{background:#35c997;box-shadow:0 0 0 2.5px rgba(53,201,151,.13);}
+  .conv-status.wait{color:#d9a34a;}
+  .conv-status.wait .sdot{background:#d9a34a;}
+  .conv-status.off{color:var(--muted2);}
+  .conv-status.off .sdot{background:var(--muted2);}
+
+  /* ---------- onboarding ---------- */
+  .onboard{background:linear-gradient(180deg,#080d17 0%,#0a1322 58%,#08101e 100%);}
+  .onboard-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:4px 20px 4px 19px;height:44px;}
+  .mini-brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#dfeaff;}
+  .mini-logo{width:25px;height:25px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(145deg,#579cff,#2563eb);box-shadow:0 5px 12px rgba(37,99,235,.35);}
+  .mini-logo svg{width:15px;height:15px;}
+  .skip-top{font-size:12.5px;font-weight:600;color:#6da8ff;padding:4px 2px;}
+  .onboard-body{flex:1;padding:8px 19px 0;display:flex;flex-direction:column;overflow:hidden;}
+  .eyebrow{font-size:10px;font-weight:600;letter-spacing:1.2px;color:#5586cf;text-transform:uppercase;}
+  .onboard-title{font-size:24px;font-weight:800;letter-spacing:.2px;margin-top:8px;line-height:1.2;color:#f4f8ff;}
+  .onboard-sub{font-size:11px;color:#7d92b2;line-height:1.55;margin-top:7px;}
+  .avatar-stage{display:flex;flex-direction:column;align-items:center;margin-top:11px;}
+  .avatar-big{
+    width:88px;height:88px;border-radius:50%;display:grid;place-items:center;position:relative;
+    background:linear-gradient(145deg,#66a7ff 0%,#2f6df2 58%,#2457d8 100%);
+    box-shadow:0 18px 38px rgba(37,99,235,.34),0 0 0 5px rgba(74,145,255,.10),inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .avatar-big svg{width:42px;height:42px;color:white;}
+  .avatar-edit{
+    position:absolute;right:-2px;bottom:0;width:27px;height:27px;border-radius:50%;
+    background:#13223d;border:2px solid #0d1830;display:grid;place-items:center;color:#8eb9ff;
+  }
+  .avatar-edit svg{width:13px;height:13px;}
+  .avatar-options{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:13px;}
+  .av-option{width:33px;height:33px;border-radius:50%;display:grid;place-items:center;position:relative;opacity:.82;}
+  .av-option svg{width:16px;height:16px;color:white;}
+  .av-option.selected{opacity:1;box-shadow:0 0 0 2px #0b1628,0 0 0 4px #5a9cff;}
+  .av-option.selected::after{content:"";position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:#4f93ff;border:2px solid #0b1628;}
+  .field-label{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;color:#b6c7e2;margin-top:16px;margin-bottom:7px;}
+  .field-label .optional{font-size:9.5px;font-weight:400;color:#637a9d;}
+  .name-box{
+    height:48px;border-radius:15px;background:#0d182b;border:1px solid rgba(100,142,228,.25);
+    display:flex;align-items:center;gap:9px;padding:0 12px;
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.22);
+  }
+  .name-box svg.lead{width:17px;height:17px;color:#6e90c7;flex:none;}
+  .name-box .name-text{font-size:14px;font-weight:600;color:#eef5ff;letter-spacing:.1px;}
+  .name-box .default-tag{font-size:8.5px;color:#7fa9ec;background:rgba(67,126,230,.14);border:1px solid rgba(98,150,242,.24);padding:2px 6px;border-radius:999px;margin-left:2px;}
+  .name-box .clear-name{margin-left:auto;width:18px;height:18px;border-radius:50%;background:rgba(125,150,193,.25);display:grid;place-items:center;color:#aec2e4;flex:none;}
+  .name-box .clear-name svg{width:10px;height:10px;}
+  .hint{font-size:9.5px;color:#637a9c;line-height:1.45;margin-top:5px;padding-left:2px;}
+  .theme-options{display:flex;gap:9px;margin-top:1px;}
+  .theme-card{
+    flex:1;border-radius:15px;padding:7px;background:#0c172a;border:1px solid rgba(95,135,220,.18);
+  }
+  .theme-card.selected{border-color:rgba(92,154,255,.65);background:linear-gradient(160deg,rgba(46,100,214,.22),rgba(15,32,61,.75));box-shadow:0 0 0 2px rgba(74,145,255,.12);}
+  .theme-mini{height:52px;border-radius:9px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.07);}
+  .theme-mini.dark-mini{background:#090d14;}
+  .theme-mini.light-mini{background:#f3f5fa;}
+  .theme-mini.auto-mini{background:linear-gradient(90deg,#090d14 0%,#090d14 50%,#f3f5fa 50%,#f3f5fa 100%);}
+  .mini-ui{padding:7px 8px;}
+  .mini-dot{width:13px;height:13px;border-radius:50%;background:#4b93ff;display:inline-block;vertical-align:middle;}
+  .mini-line{display:inline-block;vertical-align:middle;margin-left:5px;width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.32);}
+  .mini-line.blue{background:#4b93ff;width:26px;}
+  .light-mini .mini-line{background:rgba(16,24,40,.28);}
+  .light-mini .mini-line.blue{background:#2563eb;}
+  .mini-row{display:flex;align-items:center;margin-top:5px;}
+  .mini-bar{height:17px;border-radius:5px;background:rgba(255,255,255,.08);margin-top:5px;}
+  .light-mini .mini-bar{background:rgba(16,24,40,.08);}
+  .theme-name{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px;font-size:10px;font-weight:500;color:#9fb4d5;}
+  .theme-card.selected .theme-name{color:#dceaff;font-weight:600;}
+  .theme-name svg{width:11px;height:11px;}
+  .theme-check{margin-left:2px;color:#6fb0ff;display:none;}
+  .theme-card.selected .theme-check{display:inline-block;}
+  .onboard-spacer{flex:1;min-height:6px;}
+  .start-btn{
+    flex:none;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:7px;
+    background:linear-gradient(135deg,#579cff 0%,#2f6df2 58%,#245de0 100%);
+    box-shadow:0 13px 28px rgba(37,99,235,.36),inset 0 1px 0 rgba(255,255,255,.24);
+    color:white;font-size:14.5px;font-weight:700;letter-spacing:1.2px;
+  }
+  .start-btn svg{width:16px;height:16px;}
+  .skip-bottom{flex:none;text-align:center;font-size:10.5px;color:#7aa3e3;margin-top:10px;letter-spacing:.2px;}
+  .privacy-note{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;font-size:9px;color:#5c7498;margin-top:9px;margin-bottom:20px;}
+  .privacy-note svg{width:11px;height:11px;}
+
+  /* ---------- search / filter screen ---------- */
+  .filter-label-row{display:flex;align-items:center;justify-content:space-between;padding:0 17px;margin-top:1px;margin-bottom:6px;}
+  .filter-label{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.5px;}
+  .filter-hint{font-size:9.5px;color:var(--muted2);}
+  .contact-chips{display:flex;align-items:center;gap:6px;padding:0 16px;margin-bottom:11px;overflow:hidden;height:30px;}
+  .c-chip{
+    display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:999px;flex:none;
+    background:var(--chip);border:1px solid var(--chip-border);color:var(--muted);font-size:10.5px;font-weight:500;
+  }
+  .c-chip .c-av{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:8px;font-weight:800;color:white;margin-left:-4px;}
+  .c-chip.selected{background:var(--accent-soft);border-color:var(--accent-border);color:var(--text);font-weight:600;}
+  .c-chip .tick{width:11px;height:11px;color:var(--accent);display:none;}
+  .c-chip.selected .tick{display:block;}
+  .results-head{display:flex;align-items:center;justify-content:space-between;padding:0 18px;margin-bottom:2px;}
+  .results-title{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.4px;}
+  .results-count{font-size:9.5px;color:var(--muted2);}
+  .results-list{flex:1;overflow:hidden;}
+  .result-item{position:relative;display:flex;align-items:flex-start;gap:10px;padding:11px 16px 11px 18px;}
+  .result-item + .result-item::before{content:"";position:absolute;top:0;left:70px;right:16px;height:1px;background:var(--divider);}
+  .result-main{flex:1;min-width:0;}
+  .result-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .result-name{font-size:13px;font-weight:650;color:var(--text);}
+  .result-time{font-size:10px;color:var(--muted2);flex:none;}
+  .result-snippet{
+    margin-top:6px;padding:8px 10px;border-radius:11px;background:var(--surface);
+    border:1px solid var(--border);font-size:11.5px;line-height:1.5;color:var(--muted);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .result-snippet mark{background:var(--accent-soft);color:var(--accent);font-weight:650;border-radius:3px;padding:0 2px;}
+  .result-arrow{width:14px;height:14px;color:var(--muted2);flex:none;margin-top:13px;}
+  .search-scope{margin:2px 16px 18px;padding:11px 12px;border-radius:15px;background:var(--surface);border:1px solid var(--border);}
+  .scope-head{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:var(--text);}
+  .scope-head svg{width:13px;height:13px;color:var(--accent);}
+  .scope-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+  .scope-tags span{font-size:9px;color:var(--muted);background:var(--surface2);padding:3px 7px;border-radius:999px;}
+  .scope-note{font-size:9px;color:var(--muted2);margin-top:6px;line-height:1.4;}
+
+  /* ---------- captions ---------- */
+  .caption{width:412px;margin-top:15px;display:flex;align-items:flex-start;gap:10px;padding:0 13px;}
+  .caption-num{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;font-size:10.5px;font-weight:800;letter-spacing:1px;color:#6ea8ff;line-height:1.4;margin-top:2px;}
+  .caption-title{font-size:13.5px;font-weight:700;color:#eaf2ff;letter-spacing:.2px;line-height:1.35;}
+  .caption-desc{font-size:10px;color:#7187a9;margin-top:3px;letter-spacing:.1px;line-height:1.4;}
+  .footnote{position:absolute;left:64px;bottom:20px;z-index:5;font-size:10px;color:#445978;letter-spacing:.35px;}
+  .footnote b{color:#5f86c4;font-weight:500;}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 6.5h14M5 17.5h14M8 6.5v11M16 6.5v11" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">My Chat</div>
+        <div class="brand-sub">Home list · onboarding · dark / light · search &amp; filter</div>
+      </div>
+    </div>
+    <div class="top-meta">
+      <div class="meta-pill"><span class="dot"></span>深色 / 浅色</div>
+      <div class="meta-pill"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>搜索所有消息</div>
+      <div class="meta-pill"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6S13.9 16 14.5 19M16 8.5h4.5M16 12h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>筛选联系人</div>
+      <div class="meta-pill">UI DESIGN · v0.2</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <!-- ================= 01 HOME DARK ================= -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="screen dark">
+          <div class="statusbar">
+            <span class="time">11:33</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg>
+              <svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <div class="home-head">
+            <div class="home-title">My Chat</div>
+            <div class="head-actions">
+              <div class="head-btn more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="19" cy="12" r="1.85"/></svg></div>
+            </div>
+          </div>
+
+          <div class="search-wrap">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.7" stroke="currentColor" stroke-width="2"/><path d="M16.2 16.2L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span class="placeholder">搜索所有消息</span>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <div class="filter-left">全部信息<svg viewBox="0 0 24 24" fill="none"><path d="M7 9.5l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="contact-filter-btn">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6S13.9 16 14.5 19M16 8.5h4.5M16 12h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              筛选联系人
+            </div>
+          </div>
+
+          <div class="conv-list">
+            <div class="conv-item">
+              <span class="unread-dot"></span>
+              <div class="avatar av-blue">A</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">Alex</span></div>
+                <div class="conv-preview"><svg class="lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>好，我输入你的公网 IP</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">11:28</span><span class="conv-status direct"><span class="sdot"></span>直连</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-teal">妈</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">妈妈</span></div>
+                <div class="conv-preview"><svg class="lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>今晚回家吃饭吗？</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">10:52</span><span class="conv-status direct"><span class="sdot"></span>直连</span></div>
+            </div>
+
+            <div class="conv-item">
+              <span class="unread-dot"></span>
+              <div class="avatar av-indigo">林</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">林小北</span></div>
+                <div class="conv-preview"><svg class="lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>二维码已发你，扫一下就能连</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">昨天</span><span class="conv-status wait"><span class="sdot"></span>待连接</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-slate"><svg viewBox="0 0 24 24" fill="none"><rect x="7" y="3" width="10" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">设备 7K2M-9QXA</span></div>
+                <div class="conv-preview">直连请求已接受 · 安全码已核对</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">12月24日</span><span class="conv-status off"><span class="sdot"></span>离线</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-amber">杰</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">阿杰</span></div>
+                <div class="conv-preview"><svg class="lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>文件已加密直传</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">12月23日</span><span class="conv-status off"><span class="sdot"></span>离线</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-rose">周</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">小周</span></div>
+                <div class="conv-preview">下次换地址了发我一下</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">12月22日</span><span class="conv-status off"><span class="sdot"></span>离线</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-slate">王</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">王老师</span></div>
+                <div class="conv-preview">地址更新了，晚上再连</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">12月21日</span><span class="conv-status off"><span class="sdot"></span>离线</span></div>
+            </div>
+          </div>
+          <div class="homebar"></div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="caption-num">01</div>
+        <div><div class="caption-title">首页 · 深色模式</div><div class="caption-desc">类似系统短信列表；标题 My Chat，右上角三点菜单收纳添加好友与设置</div></div>
+      </div>
+    </div>
+
+    <!-- ================= 02 HOME LIGHT ================= -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="screen light">
+          <div class="statusbar">
+            <span class="time">11:33</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg>
+              <svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <div class="home-head">
+            <div class="home-title">My Chat</div>
+            <div class="head-actions">
+              <div class="head-btn more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="19" cy="12" r="1.85"/></svg></div>
+            </div>
+          </div>
+
+          <div class="search-wrap">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.7" stroke="currentColor" stroke-width="2"/><path d="M16.2 16.2L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span class="placeholder">搜索所有消息</span>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <div class="filter-left">全部信息<svg viewBox="0 0 24 24" fill="none"><path d="M7 9.5l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="contact-filter-btn">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6S13.9 16 14.5 19M16 8.5h4.5M16 12h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              筛选联系人
+            </div>
+          </div>
+
+          <div class="conv-list">
+            <div class="conv-item">
+              <span class="unread-dot"></span>
+              <div class="avatar av-blue">A</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">Alex</span></div>
+                <div class="conv-preview"><svg class="lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>好，我输入你的公网 IP</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">11:28</span><span class="conv-status direct"><span class="sdot"></span>直连</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-teal">妈</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">妈妈</span></div>
+                <div class="conv-preview"><svg class="lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>今晚回家吃饭吗？</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">10:52</span><span class="conv-status direct"><span class="sdot"></span>直连</span></div>
+            </div>
+
+            <div class="conv-item">
+              <span class="unread-dot"></span>
+              <div class="avatar av-indigo">林</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">林小北</span></div>
+                <div class="conv-preview"><svg class="lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>二维码已发你，扫一下就能连</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">昨天</span><span class="conv-status wait"><span class="sdot"></span>待连接</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-slate"><svg viewBox="0 0 24 24" fill="none"><rect x="7" y="3" width="10" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">设备 7K2M-9QXA</span></div>
+                <div class="conv-preview">直连请求已接受 · 安全码已核对</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">12月24日</span><span class="conv-status off"><span class="sdot"></span>离线</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-amber">杰</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">阿杰</span></div>
+                <div class="conv-preview"><svg class="lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>文件已加密直传</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">12月23日</span><span class="conv-status off"><span class="sdot"></span>离线</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-rose">周</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">小周</span></div>
+                <div class="conv-preview">下次换地址了发我一下</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">12月22日</span><span class="conv-status off"><span class="sdot"></span>离线</span></div>
+            </div>
+
+            <div class="conv-item">
+              <div class="avatar av-slate">王</div>
+              <div class="conv-main">
+                <div class="conv-top"><span class="conv-name">王老师</span></div>
+                <div class="conv-preview">地址更新了，晚上再连</div>
+              </div>
+              <div class="conv-meta"><span class="conv-time">12月21日</span><span class="conv-status off"><span class="sdot"></span>离线</span></div>
+            </div>
+          </div>
+          <div class="homebar"></div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="caption-num">02</div>
+        <div><div class="caption-title">首页 · 浅色模式</div><div class="caption-desc">同一套布局与信息层级，只替换配色；可在首次启动或设置切换</div></div>
+      </div>
+    </div>
+
+    <!-- ================= 03 ONBOARDING ================= -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="screen dark onboard">
+          <div class="statusbar">
+            <span class="time">11:33</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg>
+              <svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <div class="onboard-top">
+            <div class="mini-brand"><div class="mini-logo"><svg viewBox="0 0 24 24" fill="none"><path d="M5 6.5h14M5 17.5h14M8 6.5v11M16 6.5v11" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg></div>My Chat</div>
+            <div class="skip-top">跳过</div>
+          </div>
+
+          <div class="onboard-body">
+            <div class="eyebrow">首次启动 · 可选设置</div>
+            <div class="onboard-title">设置你的身份</div>
+            <div class="onboard-sub">头像、名称和外观都可以跳过；跳过时使用默认头像、设备名称和深色模式，之后可在设置中修改。</div>
+
+            <div class="avatar-stage">
+              <div class="avatar-big">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.6" stroke="currentColor" stroke-width="2"/><path d="M5 20c.7-4.2 3.3-6.4 7-6.4s6.3 2.2 7 6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <div class="avatar-edit"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 19.5l4.2-1 9.6-9.6a1.8 1.8 0 000-2.6l-.6-.6a1.8 1.8 0 00-2.6 0l-9.6 9.6-1 4.2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="avatar-options">
+                <div class="av-option av-blue selected"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="2"/><path d="M5.5 19.5c.6-3.8 3-5.8 6.5-5.8s5.9 2 6.5 5.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="av-option av-teal"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="2"/><path d="M5.5 19.5c.6-3.8 3-5.8 6.5-5.8s5.9 2 6.5 5.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="av-option av-indigo"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="2"/><path d="M5.5 19.5c.6-3.8 3-5.8 6.5-5.8s5.9 2 6.5 5.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="av-option av-amber"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="2"/><path d="M5.5 19.5c.6-3.8 3-5.8 6.5-5.8s5.9 2 6.5 5.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="av-option av-rose"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="2"/><path d="M5.5 19.5c.6-3.8 3-5.8 6.5-5.8s5.9 2 6.5 5.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+              </div>
+            </div>
+
+            <div class="field-label"><span>显示名称</span><span class="optional">可跳过 · 默认使用设备名</span></div>
+            <div class="name-box">
+              <svg class="lead" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.5c.6-3.8 3-5.8 6.5-5.8s5.9 2 6.5 5.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="name-text">vivo X200s</span>
+              <span class="default-tag">设备默认名</span>
+              <span class="clear-name"><svg viewBox="0 0 24 24" fill="none"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+            </div>
+            <div class="hint">不修改就会显示设备名称；对方看到的是这个名字。</div>
+
+            <div class="field-label"><span>外观模式</span><span class="optional">可跳过 · 默认深色</span></div>
+            <div class="theme-options">
+              <div class="theme-card selected">
+                <div class="theme-mini dark-mini"><div class="mini-ui"><div class="mini-row"><span class="mini-dot"></span><span class="mini-line"></span></div><div class="mini-bar"></div><div class="mini-bar" style="width:72%;"></div></div></div>
+                <div class="theme-name"><svg viewBox="0 0 24 24" fill="none"><path d="M19 14.5A7.5 7.5 0 019.5 5a7.7 7.7 0 109.5 9.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>深色<span class="theme-check"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" fill="currentColor"/><path d="M8.2 12.2l2.5 2.5 5-5.2" stroke="#0a1322" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+              </div>
+              <div class="theme-card">
+                <div class="theme-mini light-mini"><div class="mini-ui"><div class="mini-row"><span class="mini-dot"></span><span class="mini-line"></span></div><div class="mini-bar"></div><div class="mini-bar" style="width:72%;"></div></div></div>
+                <div class="theme-name"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>浅色</div>
+              </div>
+              <div class="theme-card">
+                <div class="theme-mini auto-mini"><div class="mini-ui"><div class="mini-row"><span class="mini-dot"></span><span class="mini-line"></span></div><div class="mini-bar"></div><div class="mini-bar" style="width:72%;"></div></div></div>
+                <div class="theme-name"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M9 20h6M12 16v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>跟随系统</div>
+              </div>
+            </div>
+
+            <div class="onboard-spacer"></div>
+            <div class="start-btn">开始使用<svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13.5 6.5L19 12l-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="skip-bottom">跳过，使用默认设置</div>
+            <div class="privacy-note"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.9"/><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>身份与聊天记录仅保存在本机</div>
+          </div>
+          <div class="homebar"></div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="caption-num">03</div>
+        <div><div class="caption-title">首次启动 · 身份设置</div><div class="caption-desc">头像、名称、深色/浅色模式全部可选，任何一步都能跳过</div></div>
+      </div>
+    </div>
+
+    <!-- ================= 04 SEARCH & FILTER ================= -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="screen dark">
+          <div class="statusbar">
+            <span class="time">11:33</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="6" width="3" height="6" rx=".8"/><rect x="9" y="3.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="1" width="3" height="11" rx=".8"/></svg>
+              <svg viewBox="0 0 16 12" fill="none"><path d="M1.5 4.2C5.1 1 10.9 1 14.5 4.2M4 6.8c2.3-2 5.7-2 8 0M6.6 9.3c1-.8 1.8-.8 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="10.6" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 26 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="16" height="6.8" rx="1.8" fill="currentColor"/><path d="M23.5 4v4c1.1-.4 1.7-1.1 1.7-2s-.6-1.6-1.7-2z" fill="currentColor"/></svg>
+            </div>
+          </div>
+
+          <div class="home-head">
+            <div class="home-title">My Chat</div>
+            <div class="head-actions">
+              <div class="head-btn more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="19" cy="12" r="1.85"/></svg></div>
+            </div>
+          </div>
+
+          <div class="search-wrap">
+            <div class="search-box active">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.7" stroke="currentColor" stroke-width="2"/><path d="M16.2 16.2L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span class="query">直连</span><span class="caret"></span>
+              <span class="clear"><svg viewBox="0 0 24 24" fill="none"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>
+            </div>
+            <span class="cancel-link">取消</span>
+          </div>
+
+          <div class="filter-label-row">
+            <span class="filter-label">筛选联系人</span>
+            <span class="filter-hint">已选 2 位 · 仅显示这些联系人的结果</span>
+          </div>
+          <div class="contact-chips">
+            <div class="c-chip">全部</div>
+            <div class="c-chip selected"><span class="c-av av-blue">A</span>Alex<svg class="tick" viewBox="0 0 24 24" fill="none"><path d="M5.5 12.5l4.2 4.2L18.5 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="c-chip selected"><span class="c-av av-teal">妈</span>妈妈<svg class="tick" viewBox="0 0 24 24" fill="none"><path d="M5.5 12.5l4.2 4.2L18.5 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="c-chip"><span class="c-av av-indigo">林</span>林小北</div>
+          </div>
+
+          <div class="results-head">
+            <div class="results-title">消息结果</div>
+            <div class="results-count">共 3 条</div>
+          </div>
+
+          <div class="results-list">
+            <div class="result-item">
+              <div class="avatar sm av-blue">A</div>
+              <div class="result-main">
+                <div class="result-top"><span class="result-name">Alex</span><span class="result-time">11:30</span></div>
+                <div class="result-snippet">好，我输入你的公网 IP，直接<mark>直连</mark></div>
+              </div>
+              <svg class="result-arrow" viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="result-item">
+              <div class="avatar sm av-blue">A</div>
+              <div class="result-main">
+                <div class="result-top"><span class="result-name">Alex</span><span class="result-time">11:28</span></div>
+                <div class="result-snippet">可以，我开<mark>直连</mark>，把地址发你</div>
+              </div>
+              <svg class="result-arrow" viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="result-item">
+              <div class="avatar sm av-teal">妈</div>
+              <div class="result-main">
+                <div class="result-top"><span class="result-name">妈妈</span><span class="result-time">昨天</span></div>
+                <div class="result-snippet">你到家后点<mark>直连</mark>，我教你</div>
+              </div>
+              <svg class="result-arrow" viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+
+          <div class="search-scope">
+            <div class="scope-head"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.9"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>搜索范围</div>
+            <div class="scope-tags"><span>全部消息</span><span>联系人名称</span><span>设备验证码</span><span>备注</span></div>
+            <div class="scope-note">只在本机已保存的数据中搜索，不上传关键词和聊天内容。</div>
+          </div>
+          <div class="homebar"></div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="caption-num">04</div>
+        <div><div class="caption-title">搜索 · 按联系人筛选</div><div class="caption-desc">搜索所有消息与联系人资料，点选联系人标签即可组合筛选</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote"><b>My Chat</b> · 设计阶段示意稿 · 实际界面以开发版本为准</div>
+</div>
+</body>
+</html>
